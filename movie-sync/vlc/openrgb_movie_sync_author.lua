@@ -3,14 +3,15 @@
 -- View → Add Interface is NOT required; enable under View → OpenRGB Movie Sync Author
 -- (or Extensions menu, depending on VLC build).
 --
--- Requires OpenRGB with Movie Sync running and Script API on (default port 27180).
+-- Also copy openrgb_sdk.lua to %APPDATA%/vlc/lua/modules/
+-- Requires OpenRGB's SDK server started (SDK Server tab) and Movie Sync running with Script API on.
 -- Marks start/end while the video plays, picks a catalog look, writes
 -- <video>.movie_sync.json beside the media (creates the file if missing).
 
-local DEFAULT_PORT = 27180
+local sdk = require "openrgb_sdk"
 
 local state = {
-  port = DEFAULT_PORT,
+  port = sdk.DEFAULT_PORT, -- OpenRGB's SDK server port
   effects = {}, -- { id=, name=, category=, label= }
   mark_start = nil,
   mark_end = nil,
@@ -37,48 +38,20 @@ local function set_status(s)
   msg_info(s)
 end
 
-local function http_exchange(port, request)
-  local body = nil
-  local ok, err = pcall(function()
-    local sock = vlc.net.connect_tcp("127.0.0.1", port)
-    if not sock then
-      error("connect failed")
-    end
-    vlc.net.send(sock, request)
-    local chunks = {}
-    -- VLC Lua: recv returns nil/empty when the peer closes.
-    for _ = 1, 64 do
-      local chunk = vlc.net.recv(sock)
-      if not chunk or chunk == "" then
-        break
-      end
-      table.insert(chunks, chunk)
-      if #chunk < 1024 and table.concat(chunks):find("\r\n\r\n") then
-        -- likely complete for small JSON responses; keep reading a bit more
-      end
-    end
-    vlc.net.close(sock)
-    local data = table.concat(chunks)
-    body = data:match("\r\n\r\n(.*)$") or ""
-  end)
-  if not ok then
-    return nil, tostring(err)
+local function sdk_port()
+  local port = tonumber(state.txt_port and state.txt_port:get_text()) or state.port or sdk.DEFAULT_PORT
+  state.port = port
+  return port
+end
+
+-- One Movie Sync request through OpenRGB's SDK server: the JSON answer, or nil and a line for the user.
+local function ask(request, json_body)
+  local status, answer = sdk.request(request, json_body, sdk_port())
+  local problem = sdk.describe(status, answer)
+  if problem then
+    return nil, problem
   end
-  return body, nil
-end
-
-local function http_get(port, path)
-  local req = string.format(
-    "GET %s HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n",
-    path)
-  return http_exchange(port, req)
-end
-
-local function http_post(port, path, json_body)
-  local req = string.format(
-    "POST %s HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n%s",
-    path, #json_body, json_body)
-  return http_exchange(port, req)
+  return answer, nil
 end
 
 local function json_escape(s)
@@ -244,13 +217,12 @@ local function title_from_media(media)
   return name:gsub("%.[^%.]+$", "")
 end
 
-local function encode_sidecar(title, port, duration_ms, cues)
+local function encode_sidecar(title, duration_ms, cues)
   local lines = {}
   table.insert(lines, "{")
   table.insert(lines, '  "format": "openrgb3d.movie_sync",')
   table.insert(lines, '  "version": 1,')
   table.insert(lines, string.format('  "title": "%s",', json_escape(title)))
-  table.insert(lines, string.format('  "port": %d,', port))
   if duration_ms and duration_ms > 0 then
     table.insert(lines, string.format('  "duration_ms": %d,', duration_ms))
     table.insert(lines, '  "duration_tolerance_ms": 5000,')
@@ -335,16 +307,14 @@ local function fill_effect_dropdown()
 end
 
 local function reload_catalog()
-  local port = tonumber(state.txt_port and state.txt_port:get_text()) or state.port or DEFAULT_PORT
-  state.port = port
-  local health = http_get(port, "/v1/health")
-  if not health or not health:find('"ok"%s*:%s*true') then
+  local health, problem = ask("GET /v1/health")
+  if not health then
     state.effects = {}
     fill_effect_dropdown()
-    set_status("OpenRGB Movie Sync Script API not reachable on port " .. tostring(port))
+    set_status(problem)
     return
   end
-  local body, err = http_get(port, "/v1/catalog")
+  local body, err = ask("GET /v1/catalog")
   if not body then
     state.effects = {}
     fill_effect_dropdown()
@@ -405,16 +375,15 @@ local function preview_selected()
     set_status("Pick a look from the list")
     return
   end
-  local port = tonumber(state.txt_port and state.txt_port:get_text()) or state.port or DEFAULT_PORT
   local body = string.format(
     '{"effect_id":"%s","edge":"pulse","active":true}',
     json_escape(id))
-  local resp, err = http_post(port, "/v1/effect", body)
+  local resp, err = ask("POST /v1/effect", body)
   if not resp then
     set_status("Preview failed - " .. tostring(err))
     return
   end
-  set_status("Previewed "" .. id .. """)
+  set_status('Previewed "' .. id .. '"')
 end
 
 local function save_cue()
@@ -454,10 +423,6 @@ local function save_cue()
   local path = sidecar_path(media)
   local existing = read_file(path)
   local cues = parse_cues(existing)
-  local port = tonumber(state.txt_port and state.txt_port:get_text()) or state.port or DEFAULT_PORT
-  if existing then
-    port = tonumber(existing:match('"port"%s*:%s*(%d+)')) or port
-  end
 
   table.insert(cues, {
     t_ms = state.mark_start,
@@ -481,7 +446,7 @@ local function save_cue()
     duration = tonumber(existing:match('"duration_ms"%s*:%s*(%d+)')) or duration
   end
 
-  local json = encode_sidecar(title, port, duration, cues)
+  local json = encode_sidecar(title, duration, cues)
   if not write_file(path, json) then
     set_status("Could not write " .. tostring(path))
     return
@@ -513,8 +478,8 @@ local function open_dialog()
   local dlg = vlc.dialog("OpenRGB Movie Sync Author")
   state.dlg = dlg
 
-  dlg:add_label("Port (OpenRGB Script API)", 1, 1, 1, 1)
-  state.txt_port = dlg:add_text_input(tostring(state.port or DEFAULT_PORT), 2, 1, 1, 1)
+  dlg:add_label("OpenRGB SDK server port", 1, 1, 1, 1)
+  state.txt_port = dlg:add_text_input(tostring(state.port or sdk.DEFAULT_PORT), 2, 1, 1, 1)
 
   dlg:add_button("Reload catalog", reload_catalog, 1, 2, 1, 1)
   dlg:add_button("Refresh time", refresh_time_label, 2, 2, 1, 1)

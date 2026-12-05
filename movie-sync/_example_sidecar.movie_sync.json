@@ -11,7 +11,6 @@
   },
   "duration_ms": 60000,
   "duration_tolerance_ms": 5000,
-  "port": 27180,
   "notes": "Copy beside your video as MatchYourVideo.movie_sync.json. See movie-sync/docs/movie-sync-authoring.md",
   "cues": [
     { "t_ms": 2000, "effect_id": "title_flash", "edge": "pulse" },

@@ -7,12 +7,18 @@ Sidecar-only workflow (no cue library inside OpenRGB).
 | `openrgb_movie_sync_intf.lua` | **Playback** - reads `<video>.movie_sync.json` and fires cues |
 | `openrgb_movie_sync_author.lua` | **Authoring** - mark start/end while watching, pick a look, save the sidecar |
 | `openrgb_movie_lights.lua` | **Manual playback** - VLC extension; opens a file-picker to load a cue script manually (supports DVD chapter-gating; no auto-detect) |
+| `openrgb_sdk.lua` | Shared module the scripts above use to reach the plugin through OpenRGB's SDK server |
 
-OpenRGB must be running with **Movie Sync** on the effect stack and **Script API** enabled (default port `27180`).
+The scripts talk to the plugin through **OpenRGB's SDK server** (default port `6742`), so OpenRGB needs:
+
+- the SDK server started (**SDK Server** tab → **Start Server**);
+- **Movie Sync** on the effect stack with **Script API** on.
+
+When something is missing, VLC's messages (**Tools → Messages**) and the author window say which: SDK server not running, plugin not loaded, plugin too old, or Movie Sync not running.
 
 ## Everyday playback
 
-1. Add **Movie Sync** to the effect stack in OpenRGB and start it (Script API on).
+1. In OpenRGB, start the SDK server, then add **Movie Sync** to the effect stack and start it (Script API on).
 2. Keep cues next to the video:
    - `Spooderman2.mp4`
    - `Spooderman2.movie_sync.json`
@@ -20,7 +26,7 @@ OpenRGB must be running with **Movie Sync** on the effect stack and **Script API
 
 ## Author cues while watching (rough MVP)
 
-1. Same as playback step 1 (OpenRGB + Movie Sync + Script API).
+1. Same as playback step 1 (SDK server + Movie Sync + Script API). The author window's port box is the SDK server port (`6742` unless you changed it).
 2. Install the **author extension** (below).
 3. Open the video in VLC.
 4. **View → OpenRGB Movie Sync Author** (or the Extensions / Lua menu entry).
@@ -35,6 +41,12 @@ OpenRGB must be running with **Movie Sync** on the effect stack and **Script API
 Menu shortcuts (same extension): Mark start / Mark end / Clear end / Save cue / Reload catalog.
 
 ## Install once (Windows)
+
+### Shared module (all scripts need it)
+
+| File | Copy to |
+|------|---------|
+| `openrgb_sdk.lua` | `%APPDATA%\vlc\lua\modules\openrgb_sdk.lua` (create the `modules` folder if it is missing) |
 
 ### Playback interface
 

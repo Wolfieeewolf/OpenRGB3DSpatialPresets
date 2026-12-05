@@ -8,12 +8,15 @@ function descriptor()
     author = "OpenRGB3DSpatial",
     url = "https://github.com/Wolfieeewolf/OpenRGB3DSpatialPlugin",
     shortdesc = "Fire shared movie-effect catalog cues into OpenRGB",
-    description = "Loads a .movie_sync.json (or legacy .movie_cues.json) script and POSTs effect_id cues to the OpenRGB Movie Scripts API.",
+    description = "Loads a .movie_sync.json (or legacy .movie_cues.json) script and sends effect_id cues to OpenRGB Movie Sync through OpenRGB's SDK server.",
     capabilities = {"menu", "input-listener"}
   }
 end
 
-local port = 27180
+-- Needs openrgb_sdk.lua in %APPDATA%/vlc/lua/modules/ and OpenRGB's SDK server started.
+local sdk = require "openrgb_sdk"
+
+local last_problem = false -- what the last cue reported (false: nothing sent yet)
 local script_path = nil
 local cues = {}
 local edition = {}
@@ -26,20 +29,19 @@ local next_idx = 1
 local offset_ms = 0
 local last_title = -1
 
-local function http_post(body)
-  local ok, err = pcall(function()
-    local sock = vlc.net.connect_tcp("127.0.0.1", port)
-    if not sock then return end
-    local req = "POST /v1/effect HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: " .. #body .. "\r\nConnection: close\r\n\r\n" .. body
-    vlc.net.send(sock, req)
-    vlc.net.close(sock)
-  end)
-  return ok
-end
-
+-- One cue through OpenRGB's SDK server; says so in VLC's messages when the link state changes.
 local function fire(effect_id, edge, active)
   local body = string.format('{"effect_id":"%s","edge":"%s","active":%s}', effect_id, edge or "pulse", active and "true" or "false")
-  http_post(body)
+  local status, answer = sdk.request("POST /v1/effect", body)
+  local problem = sdk.describe(status, answer)
+  if problem ~= last_problem then
+    last_problem = problem
+    if problem then
+      vlc.msg.warn("[OpenRGB Movie Lights] " .. problem)
+    else
+      vlc.msg.info("[OpenRGB Movie Lights] linked to OpenRGB 3D Spatial through OpenRGB's SDK server")
+    end
+  end
 end
 
 local function parse_json_file(path)

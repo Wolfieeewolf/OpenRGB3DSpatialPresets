@@ -3,15 +3,17 @@
 -- vlcrc: extraintf=luaintf
 --         lua-intf=openrgb_movie_sync
 --
+-- Also copy openrgb_sdk.lua to %APPDATA%/vlc/lua/modules/
+--
 -- Sidecar only: put Movie.movie_sync.json next to Movie.mkv / .mp4.
--- OpenRGB Movie Sync effect must be running with Script API enabled.
+-- OpenRGB: SDK server started (SDK Server tab), Movie Sync effect running with Script API on.
 
-local DEFAULT_PORT = 27180
+local sdk = require "openrgb_sdk"
 
 local cached = {
   media_key = "",
   armed = false,
-  port = DEFAULT_PORT,
+  last_problem = false, -- what the last cue reported (false: nothing sent yet)
   offset_ms = 0,
   next_idx = 1,
   cues = {},
@@ -20,22 +22,22 @@ local cached = {
   warned_mismatch = false
 }
 
-local function http_post(port, body)
-  local ok = pcall(function()
-    local sock = vlc.net.connect_tcp("127.0.0.1", port)
-    if not sock then error("connect failed") end
-    local req = "POST /v1/effect HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: " .. #body .. "\r\nConnection: close\r\n\r\n" .. body
-    vlc.net.send(sock, req)
-    vlc.net.close(sock)
-  end)
-  return ok
-end
-
-local function fire(port, effect_id, edge, active)
+-- One cue through OpenRGB's SDK server; says so in VLC's messages when the link state changes.
+local function fire(effect_id, edge, active)
   local body = string.format(
     '{"effect_id":"%s","edge":"%s","active":%s}',
     effect_id, edge or "pulse", active and "true" or "false")
-  return http_post(port, body)
+  local status, answer = sdk.request("POST /v1/effect", body)
+  local problem = sdk.describe(status, answer)
+  if problem ~= cached.last_problem then
+    cached.last_problem = problem
+    if problem then
+      vlc.msg.warn("[OpenRGB Movie Sync] " .. problem)
+    else
+      vlc.msg.info("[OpenRGB Movie Sync] linked to OpenRGB 3D Spatial through OpenRGB's SDK server")
+    end
+  end
+  return problem == nil
 end
 
 local function read_file(path)
@@ -120,7 +122,6 @@ local function try_arm_sidecar(media)
       local list = parse_cues(data)
       if #list > 0 then
         cached.armed = true
-        cached.port = tonumber(data:match('"port"%s*:%s*(%d+)')) or DEFAULT_PORT
         cached.offset_ms = tonumber(data:match('"offset_ms"%s*:%s*(-?%d+)')) or 0
         cached.next_idx = 1
         cached.cues = list
@@ -175,17 +176,17 @@ local function process()
   while cached.next_idx <= #cached.cues and cached.cues[cached.next_idx].t_ms <= now do
     local c = cached.cues[cached.next_idx]
     if c.edge == "level" then
-      fire(cached.port, c.effect_id, "level", true)
+      fire(c.effect_id, "level", true)
       if c.t_end_ms then c._level_on = true end
     else
-      fire(cached.port, c.effect_id, c.edge or "pulse", true)
+      fire(c.effect_id, c.edge or "pulse", true)
     end
     vlc.msg.info(string.format("[OpenRGB Movie Sync] fire %s @ %dms", c.effect_id, c.t_ms))
     cached.next_idx = cached.next_idx + 1
   end
   for _, c in ipairs(cached.cues) do
     if c._level_on and c.t_end_ms and now >= c.t_end_ms then
-      fire(cached.port, c.effect_id, "level", false)
+      fire(c.effect_id, "level", false)
       c._level_on = false
     end
   end
