@@ -135,8 +135,7 @@ float pfStar(vec3 dlt, float soft, float rot, float glow01)
 }
 float pfWisp(vec3 dlt, vec3 axis, float soft, float glow01)
 {
-    float body = vfxStreak(dlt, axis, soft * 1.9, soft * 0.70, glow01);
-    return body;
+    return pfStreak(dlt, axis, soft * 1.9, soft * 0.70, glow01);
 }
 /* Rain droplet: capsule falling along streak_dir. */
 float pfDrop(vec3 dlt, vec3 dir, float soft, float stretch01, float glow01)

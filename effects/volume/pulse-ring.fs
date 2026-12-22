@@ -76,7 +76,8 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     float extent = (shape == 1) ? 1.55 : 1.12;
     float usable = max(0.12, extent - hole_r);
 
-    float half_w = max(0.028, sigma * mix(0.70, 0.26, detail));
+    /* Wide enough to reach LEDs that sit far apart. */
+    float half_w = max(0.07, sigma * mix(1.6, 0.6, detail));
     float y_half = mix(0.40, 0.14, detail);
 
     float d = 0.0;
@@ -106,14 +107,15 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     }
     else
     {
-        /* Dual crest: leading shell + fading afterimage (no wrap flash). */
+        /* One ring runs out through the walls with a glow fading behind it; it eases in and out,
+           so the next one starts without a flash. */
         float expand = fract(time_sec * 0.28 + phase_offset);
-        float center = hole_r + expand * usable;
-        float prev = hole_r + (expand - 1.0) * usable;
-        float ring0 = softBand(d - center, half_w);
-        float ring1 = softBand(d - prev, half_w * 1.15) * (1.0 - expand) * 0.72;
-        float crest = softBand(d - center, max(half_w * 0.45, 0.018)) * 0.55;
-        intensity = max(max(ring0, ring1), crest) * height_mul;
+        float center = hole_r + expand * usable * 1.25;
+        float ring = softBand(d - center, half_w);
+        float behind = center - d;
+        float tail = behind > 0.0 ? exp(-behind * 3.0) * 0.45 : 0.0;
+        float ease = smoothstep(0.0, 0.12, expand) * (1.0 - smoothstep(0.80, 1.0, expand));
+        intensity = max(ring, tail) * ease * height_mul;
         intensity *= smoothstep(hole_r - 0.04, hole_r + 0.02, d);
         intensity *= amp;
         color_drv = fract(clamp((d - hole_r) / usable, 0.0, 1.0) * 0.85 + hue_scroll);
