@@ -6,7 +6,8 @@ reserved GLSL identifiers in effect bodies, and does light timeline .fx checks.
 
 Exit 0 on success. Use --compile-glsl with moderngl for optional Core 410
 compile of volumeMain / spatialMain wrappers (skipped if moderngl missing
-unless --require-compile).
+unless --require-compile). The compile needs the plugin's source for its shared
+vfx* functions: ../OpenRGB3DSpatialPlugin, or --plugin <folder>.
 """
 
 from __future__ import annotations
@@ -243,7 +244,18 @@ def check_fx(path: Path, issues: list[str]) -> None:
             )
 
 
-def try_compile_glsl(issues: list[str], require: bool) -> None:
+def shared_vfx_glsl(plugin: Path) -> str:
+    """The vfx* functions the plugin puts in front of every shader body."""
+    source = (plugin / "shared" / "Shaders" / "SpatialVfxLib410.h").read_text(encoding="utf-8")
+    return "".join(re.findall(r'R"GLSL\((.*?)\)GLSL"', source, re.S))
+
+
+def first_glsl_error(error: Exception) -> str:
+    lines = [line.strip() for line in str(error).splitlines() if line.strip()]
+    return next((line for line in lines if "error" in line.lower() and ":" in line), lines[0] if lines else "unknown")
+
+
+def try_compile_glsl(issues: list[str], require: bool, plugin: Path) -> None:
     try:
         import moderngl
     except ImportError:
@@ -251,6 +263,16 @@ def try_compile_glsl(issues: list[str], require: bool) -> None:
             issues.append("moderngl not installed (--require-compile)")
         else:
             print("note: moderngl not installed; skipping --compile-glsl")
+        return
+
+    try:
+        vfx = shared_vfx_glsl(plugin)
+    except OSError as e:
+        msg = f"plugin source not found (use --plugin): {e}"
+        if require:
+            issues.append(msg)
+        else:
+            print(f"note: {msg}; skipping compile")
         return
 
     vert = """#version 410 core
@@ -308,21 +330,21 @@ void main() {
         for path in sorted((EFFECTS / folder).glob("*.fs")):
             header, body, _ = split_fs_header_body(path.read_text(encoding="utf-8"))
             body = resolve_shader_body(path, header, body)
-            frag = volume_head + body + volume_tail
+            frag = volume_head + vfx + body + volume_tail
             try:
                 ctx.program(vertex_shader=vert, fragment_shader=frag)
             except Exception as e:
-                issues.append(f"{path}: GLSL compile failed: {str(e).splitlines()[0]}")
+                issues.append(f"{path}: GLSL compile failed: {first_glsl_error(e)}")
 
     sf = EFFECTS / "shader-field"
     if sf.is_dir():
         for path in sorted(sf.glob("*.fs")):
             _, body, _ = split_fs_header_body(path.read_text(encoding="utf-8"))
-            frag = spatial_head + body + spatial_tail
+            frag = spatial_head + vfx + body + spatial_tail
             try:
                 ctx.program(vertex_shader=vert, fragment_shader=frag)
             except Exception as e:
-                issues.append(f"{path}: GLSL compile failed: {str(e).splitlines()[0]}")
+                issues.append(f"{path}: GLSL compile failed: {first_glsl_error(e)}")
 
 
 def main() -> int:
@@ -332,6 +354,12 @@ def main() -> int:
         "--require-compile",
         action="store_true",
         help="Fail if moderngl / GL 410 context unavailable",
+    )
+    ap.add_argument(
+        "--plugin",
+        type=Path,
+        default=ROOT.parent / "OpenRGB3DSpatialPlugin",
+        help="OpenRGB3DSpatialPlugin source folder (for the shared vfx* functions)",
     )
     args = ap.parse_args()
     issues: list[str] = []
@@ -368,7 +396,7 @@ def main() -> int:
         issues.append(f"missing folder {movie_effects}")
 
     if args.compile_glsl or args.require_compile:
-        try_compile_glsl(issues, require=args.require_compile)
+        try_compile_glsl(issues, require=args.require_compile, plugin=args.plugin)
 
     if issues:
         print(f"FAIL ({len(issues)} issue(s)):")
