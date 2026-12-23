@@ -4,7 +4,7 @@
 
 Recent pilots (ideas only from Pixelblaze-style libraries — clean-room GLSL): `fire_wind`, `swirlpool`, `fireworks_nova`, `honeycomb`, `wavy_bands`, `cell_lattice`.
 
-Available globals: `s01`, `r`, `ph`, `u_phase`, `tsec`, `TWO_PI`, `hash11()`, `smstep()`, `fractf()`, plus cross-axis pilots `t01` / `u01`. The strip composer also injects **`SpatialVfxLib410`** (`vfx*`).
+Available globals: `s01`, `r`, `ph`, `u_phase`, `tsec`, `TWO_PI`, `hash11()`, `smstep()`, `fractf()`, plus cross-axis pilots `t01` / `u01`. The strip composer also injects the shared `vfx*` functions.
 
 Patterns are a motion/texture layer on the effect shape. **Color from** (in the plugin UI) chooses:
 

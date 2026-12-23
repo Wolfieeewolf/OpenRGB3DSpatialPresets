@@ -6,7 +6,7 @@
 
 Looks are **original / license-clean** ports. Do **not** paste Shadertoy or other CC BY-NC-SA sources into this pack (incompatible with GPL-2.0-or-later). Using an **idea** is fine; if code is copied from a permissive licence, add `# Source: …` (see repo [CREDITS.md](../../CREDITS.md) and plugin [shader-conversion.md](https://github.com/Wolfieeewolf/OpenRGB3DSpatialPlugin/blob/main/Documentation/shader-conversion.md)).
 
-The plugin injects **`SpatialVfxLib410`** (`vfx*` helpers) ahead of every body. Prefer shared colour / rim helpers where they do not fight the look.
+The plugin puts the shared `vfx*` functions ahead of every body. Prefer shared colour / rim helpers where they do not fight the look.
 
 ## Controls
 
@@ -16,7 +16,7 @@ The plugin injects **`SpatialVfxLib410`** (`vfx*` helpers) ahead of every body. 
 
 | Slider | Default | Role |
 | --- | --- | --- |
-| **Wash** | 60 | Soft fill (0 = **off** — crests only on black, 100 = full soft look) |
+| **Wash** | 60 | Soft glow between the bright parts (0 = black there) |
 | **Density** | 50 | Feature spacing / count (0 = **off**, 100 = dense) |
 | Look-specific (optional) | varies | Thickness, bands, rings, petals, cells, spread, … — drive the **named** spatial feature (not animation speed). **0 = off** |
 

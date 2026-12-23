@@ -1,7 +1,7 @@
 name: Audio Pulse
 class: AudioPulse
 category: Audio
-description: Beat-triggered shockwaves from the origin driven by onset detection (denser atlas + vfx soft edges)
+description: Beat-triggered shockwaves from the origin driven by onset detection
 drive: audio
 audio_preset: beat
 global: audio speed brightness frequency size scale color bands strip
@@ -26,29 +26,17 @@ param: audio_pulse_hd
 param: tight_mul
 finish: audio
 # Effect
-float pulseHash01(vec3 p, float salt)
-{
-    float n = dot(p, vec3(12.9898, 78.233, 37.719)) + salt * 19.19;
-    return fract(sin(n) * 43758.5453);
-}
-
-float pulseSmoothstep(float e0, float e1, float x)
-{
-    float t = clamp((x - e0) / max(1e-5, e1 - e0), 0.0, 1.0);
-    return t * t * (3.0 - 2.0 * t);
-}
-
 float pulseExpandingRing(float coord, float ring_radius, float half_w)
 {
     float dist_from_ring = abs(coord - ring_radius);
-    float band = 1.0 - pulseSmoothstep(0.0, half_w, dist_from_ring);
+    float band = 1.0 - smoothstep(0.0, half_w, dist_from_ring);
     band *= band;
     if(coord < ring_radius - half_w * 1.15)
         band = 0.0;
     return band;
 }
 
-float pulseClassicShell(float distance, float radius_basis, float age, float pulse_speed,
+float pulseClassicShell(float dist, float radius_basis, float age, float pulse_speed,
                         float falloff, float size_m, float detail, float tight_mul, float burst_cap)
 {
     float tm = max(tight_mul, 0.25);
@@ -61,44 +49,47 @@ float pulseClassicShell(float distance, float radius_basis, float age, float pul
     float burst_phase = min(max(burst_cap, 0.1), age * travel_speed * 0.55);
     float explosion_radius = burst_phase * radius_basis * (0.14 + 0.86 * size_cl);
 
-    float primary = 1.0 - pulseSmoothstep(explosion_radius - wave_thickness,
+    float primary = 1.0 - smoothstep(explosion_radius - wave_thickness,
                                           explosion_radius + wave_thickness,
-                                          distance);
-    primary *= exp(-abs(distance - explosion_radius)
+                                          dist);
+    primary *= exp(-abs(dist - explosion_radius)
                    * (7.0 / max(wave_thickness, radius_basis * 0.0015)));
 
     float secondary_radius = explosion_radius * 0.68;
-    float secondary = 1.0 - pulseSmoothstep(secondary_radius - wave_thickness * 0.45,
+    float secondary = 1.0 - smoothstep(secondary_radius - wave_thickness * 0.45,
                                             secondary_radius + wave_thickness * 0.55,
-                                            distance);
-    secondary *= exp(-abs(distance - secondary_radius) * 0.11) * 0.42;
+                                            dist);
+    secondary *= exp(-abs(dist - secondary_radius) * 0.11) * 0.42;
 
     float shock_age = exp(-age * 2.4);
     float freq_rip = detail * tm * 0.08 / max(0.08, size_cl);
     float shock = 0.09 * shock_age
-        * sin(distance * freq_rip * 10.0 - burst_phase * 6.2831853);
-    shock *= exp(-distance * 0.065);
+        * sin(dist * freq_rip * 10.0 - burst_phase * 6.2831853);
+    shock *= exp(-dist * 0.065);
 
     float core = 0.0;
-    if(distance < explosion_radius * 0.24)
-        core = (1.0 - distance / (explosion_radius * 0.24 + 1e-4)) * 0.28;
+    if(dist < explosion_radius * 0.24)
+        core = (1.0 - dist / (explosion_radius * 0.24 + 1e-4)) * 0.28;
 
     return min(1.0, primary + secondary + shock + core);
 }
 
-float pulseDebris(vec3 p01, float burst_phase, float distance, float shell_radius, float particle01, float salt)
+/* Sparks on the shell. Each spot has its own moment, so they glint one after another instead of flickering. */
+float pulseDebris(vec3 p01, float burst_phase, float dist, float shell_radius, float particle01)
 {
     if(particle01 <= 0.001)
         return 0.0;
-    float h = pulseHash01(p01 * 17.0, salt + burst_phase * 10.0);
+    vec3 q = p01 * 11.0;
+    vec3 spot = floor(q);
+    float h = vfxHash31(spot);
     if(h > particle01)
         return 0.0;
-    float spread = shell_radius * (0.35 + 0.65 * min(1.0, burst_phase));
-    float falloff_d = exp(-abs(distance - spread * 0.85) * 0.12);
-    return falloff_d * (0.45 + 0.55 * h) * particle01;
+    vec3 d = q - spot - 0.5;
+    float moment = 0.5 + 0.5 * sin(6.2831853 * (2.0 * burst_phase + vfxHash31(spot + 31.0)));
+    return exp(-dot(d, d) * 7.0) * moment * exp(-abs(dist - shell_radius) * 0.12);
 }
 
-float pulseBeatShell(int mode, float age, float distance, float ring_radius, float half_w, float expanding)
+float pulseBeatShell(int mode, float age, float dist, float ring_radius, float half_w, float expanding)
 {
     float instant = exp(-age * 18.0);
     if(mode == 3) return instant;
@@ -110,14 +101,14 @@ float pulseBeatShell(int mode, float age, float distance, float ring_radius, flo
     }
     if(mode == 5)
     {
-        float lit_outside = pulseSmoothstep(0.0, half_w * 1.35, distance - ring_radius);
+        float lit_outside = smoothstep(0.0, half_w * 1.35, dist - ring_radius);
         return max(instant, lit_outside);
     }
     if(mode == 1) return clamp(expanding + instant * 0.9, 0.0, 1.0);
     return expanding;
 }
 
-float pulseContrib(int wave_mode, float age, float strength, float distance, float radius_basis,
+float pulseContrib(int wave_mode, float age, float strength, float dist, float radius_basis,
                    float pulse_speed, float falloff, float size_m, float detail, float tight_mul,
                    float half_w, float max_travel_or_burst, float particle01, float decay, float height_fade,
                    vec3 p01)
@@ -127,13 +118,11 @@ float pulseContrib(int wave_mode, float age, float strength, float distance, flo
 
     if(wave_mode == 0)
     {
-        float shell = pulseClassicShell(distance, radius_basis, age, pulse_speed,
+        float shell = pulseClassicShell(dist, radius_basis, age, pulse_speed,
                                         falloff, size_m, detail, tight_mul, max_travel_or_burst);
         float burst_phase = min(max(max_travel_or_burst, 0.1), age * pulse_speed * 0.55);
         float explosion_radius = burst_phase * radius_basis * (0.14 + 0.86 * size_m);
-        float debris = max(
-            pulseDebris(p01, burst_phase, distance, explosion_radius, particle01, 1.0),
-            pulseDebris(p01, burst_phase * 0.97, distance, explosion_radius * 0.92, particle01, 2.0));
+        float debris = pulseDebris(p01, burst_phase, dist, explosion_radius, particle01);
         shell = max(shell, debris);
         float fade = strength * exp(-decay * age);
         return fade * height_fade * shell;
@@ -150,17 +139,15 @@ float pulseContrib(int wave_mode, float age, float strength, float distance, flo
 
     float expanding = 0.0;
     if(wave_mode != 3)
-        expanding = pulseExpandingRing(distance, ring_radius, half_w);
-    float shell = pulseBeatShell(wave_mode, age, distance, ring_radius, half_w, expanding);
+        expanding = pulseExpandingRing(dist, ring_radius, half_w);
+    float shell = pulseBeatShell(wave_mode, age, dist, ring_radius, half_w, expanding);
 
     if(particle01 > 0.001 && wave_mode != 3
-       && abs(distance - ring_radius) < half_w * 2.0 && shell > 0.02)
+       && abs(dist - ring_radius) < half_w * 2.0 && shell > 0.02)
     {
         float burst_phase = ring_radius / max(max_travel, 1e-4);
-        float debris = max(
-            pulseDebris(p01, burst_phase, distance, ring_radius, particle01, 1.0),
-            pulseDebris(p01, burst_phase * 0.97, distance, ring_radius, particle01, 2.0));
-        shell = max(shell, debris * shell);
+        float debris = pulseDebris(p01, burst_phase, dist, ring_radius, particle01);
+        shell = clamp(shell + debris * shell, 0.0, 1.0);
     }
 
     float fade = strength * exp(-decay * age);
@@ -185,48 +172,29 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     float tight_mul   = max(u_params[13], 0.25);
 
     vec3 l = p01 * 2.0 - 1.0;
-    float distance = length(vec3(l.x * hw, l.y * hh, l.z * hd));
-    /* height_fade floored at 0 (not 0.15) so top of zone stays dark when no pulse. */
-    float height_fade = clamp(1.0 - p01.y, 0.0, 1.0);
+    float dist = length(vec3(l.x * hw, l.y * hh, l.z * hd));
+    /* A little weaker higher up; the ceiling still gets the beat. */
+    float height_fade = 1.0 - 0.35 * clamp(p01.y, 0.0, 1.0);
 
-    float c0 = pulseContrib(wave_mode, u_params[14], u_params[15], distance, radius_basis,
-                            pulse_speed, falloff, size_m, detail, tight_mul,
-                            half_w, max_travel, particle01, decay, height_fade, p01);
-    float c1 = pulseContrib(wave_mode, u_params[16], u_params[17], distance, radius_basis,
-                            pulse_speed, falloff, size_m, detail, tight_mul,
-                            half_w, max_travel, particle01, decay, height_fade, p01);
-    float c2 = pulseContrib(wave_mode, u_params[18], u_params[19], distance, radius_basis,
-                            pulse_speed, falloff, size_m, detail, tight_mul,
-                            half_w, max_travel, particle01, decay, height_fade, p01);
-    float c3 = pulseContrib(wave_mode, u_params[20], u_params[21], distance, radius_basis,
-                            pulse_speed, falloff, size_m, detail, tight_mul,
-                            half_w, max_travel, particle01, decay, height_fade, p01);
-    float c4 = pulseContrib(wave_mode, u_params[22], u_params[23], distance, radius_basis,
-                            pulse_speed, falloff, size_m, detail, tight_mul,
-                            half_w, max_travel, particle01, decay, height_fade, p01);
-
+    /* The newest five beats: how old and how strong each one is. */
     float energy = 0.0;
-    float best = c0;
+    float best = 0.0;
     float best_idx = 0.0;
-    if(wave_mode == 0)
+    KEEP_LOOP for(int i = 0; i < 5; ++i)
     {
-        energy = clamp(c0 + c1 + c2 + c3 + c4, 0.0, 1.0);
-        if(c1 > best) { best = c1; best_idx = 1.0; }
-        if(c2 > best) { best = c2; best_idx = 2.0; }
-        if(c3 > best) { best = c3; best_idx = 3.0; }
-        if(c4 > best) { best = c4; best_idx = 4.0; }
+        float c = pulseContrib(wave_mode, u_params[14 + 2 * i], u_params[15 + 2 * i], dist, radius_basis,
+                               pulse_speed, falloff, size_m, detail, tight_mul,
+                               half_w, max_travel, particle01, decay, height_fade, p01);
+        if(c > best)
+        {
+            best = c;
+            best_idx = float(i);
+        }
+        energy += c;
     }
-    else
-    {
-        energy = c0;
-        if(c1 > energy) { energy = c1; best_idx = 1.0; }
-        if(c2 > energy) { energy = c2; best_idx = 2.0; }
-        if(c3 > energy) { energy = c3; best_idx = 3.0; }
-        if(c4 > energy) { energy = c4; best_idx = 4.0; }
-        energy = clamp(energy, 0.0, 1.0);
-    }
+    energy = clamp(wave_mode == 0 ? energy : best, 0.0, 1.0);
 
-    float gradient     = clamp(distance / radius_basis, 0.0, 1.0);
+    float gradient     = clamp(dist / radius_basis, 0.0, 1.0);
     float pulse_idx01  = (best_idx + 0.5) / 5.0;
     /* Pack: (energy, gradient, pulse_idx01) - host reads .z for color slot lookup. */
     out_color = vec4(energy, gradient, pulse_idx01, 1.0);

@@ -3,7 +3,7 @@ name: Hex Lattice
 class: HexLattice
 category: Volume
 global: speed brightness frequency detail size scale fps color surface position strip
-description: Soft honeycomb lattice that stays readable on sparse LED rooms (denser atlas + vfx soft edges)
+description: Glowing honeycomb whose cells fill with light one after another
 rainbow: true
 resolution: 48
 user_colors: 1
@@ -37,14 +37,6 @@ float wave01(float x)
 {
     return 0.5 + 0.5 * sin(6.2831853 * x);
 }
-float hash12(vec2 p)
-{
-    return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.547);
-}
-float hxSoft(float d, float soft)
-{
-    return vfxCoreRim(d, max(soft, 0.028));
-}
 void volumeMain(out vec4 out_color, in vec3 p01)
 {
     /* Continuous motion_clock - no progress wrap flash. */
@@ -59,10 +51,9 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     float breathe = 1.0 + (wave01(flow_t * 0.30) - 0.5) * 0.35 * breathing_amount;
     float cells = min(12.0, (5.0 + 7.0 * detail_norm) / base_scale * breathe);
 
-    vec3 local01 = p01;
-    vec2 uv = vec2(local01.x, local01.z);
-    uv += turbulence * 0.07 * vec2(sin(6.2831853 * (local01.y * 0.8 + flow_t * 0.11)),
-                                   cos(6.2831853 * (local01.y * 0.8 - flow_t * 0.09)));
+    vec2 uv = p01.xz;
+    uv += turbulence * 0.07 * vec2(sin(6.2831853 * (p01.y * 0.8 + flow_t * 0.11)),
+                                   cos(6.2831853 * (p01.y * 0.8 - flow_t * 0.09)));
     uv *= cells;
     uv += flow_t * flow_mul * vec2(0.22, 0.31);
 
@@ -75,14 +66,16 @@ void volumeMain(out vec4 out_color, in vec3 p01)
 
     float hd = max(dot(abs(gv), vec2(0.5, 0.8660254)), abs(gv).x);
     float edge_w = 0.26 - 0.08 * detail_norm;
-    float edge = hxSoft(hd - (0.5 - edge_w * 0.55), edge_w * 0.85);
+    float edge = vfxCoreRim(hd - 0.5, edge_w);
 
-    float hcell = hash12(id);
+    /* Whole numbers per cell, so a cell keeps its own number while the lattice drifts. */
+    float hcell = vfxHash21(floor(id / hr + 0.5));
     float pulse = wave01(flow_t * (0.20 + 0.35 * hcell) * flow_mul + hcell);
-    float cell_fill = (0.08 + 0.34 * pulse * pulse_amount) * (1.0 - edge * 0.85);
+    /* Each cell glows from its middle. */
+    float cell_fill = (0.05 + 0.75 * pulse * pulse * min(pulse_amount * 1.6, 1.4)) * (1.0 - 1.5 * hd);
 
-    float v = clamp(edge * (0.82 + 0.18 * pulse) + cell_fill, 0.0, 1.0);
+    float v = clamp(0.85 * edge + cell_fill, 0.0, 1.0);
 
-    float h01 = fract(id.x * 0.045 + id.y * 0.030 + hcell * 0.18 + (local01.y - 0.5) * 0.10 + hue_t);
+    float h01 = vfxLoop01(id.x * 0.045 + id.y * 0.030 + (hcell - 0.5) * 0.34 * (1.0 - edge) + (p01.y - 0.5) * 0.10 + 2.0 * hue_t);
     out_color = vec4(v, h01, clamp(pow(clamp(v, 0.0, 1.0), 1.35) * 0.92, 0.0, 1.0), 1.0);
 }

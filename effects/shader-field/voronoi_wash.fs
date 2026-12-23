@@ -1,7 +1,7 @@
 name: Voronoi Wash
 class: shader_field_voronoi_wash
 category: Shader Field
-description: Soft cells (Wash / Density / look sliders; vfx colour)
+description: Stained glass: soft panes in a moving bright frame
 global: color speed brightness size scale detail frequency
 user_colors: 1
 colors: #40E0FF #FFFFFF
@@ -12,53 +12,44 @@ param: detail
 param: wash
 param: density
 param: scale
-slider: wash 0 100 60 pct | Wash: | Soft fill (0 = off — crests only on black, 100 = full soft look)
-slider: density 0 100 50 pct | Density: | Feature spacing / count (0 = sparse / nearly off, 100 = dense)
+slider: wash 0 100 60 pct | Wash: | Soft glow between the bright parts (0 = black there)
+slider: density 0 100 50 pct | Density: | How much there is (0 = off)
 slider: scale 0 100 50 pct | Scale | Cell size (0 = off)
 
-float vwHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void spatialMain(out vec4 out_color, in vec2 frag_coord)
 {
-    float wash = clamp(u_params[4], 0.0, 1.0);
-    float density = clamp(u_params[5], 0.0, 1.0);
-    float tweak = clamp(u_params[6], 0.0, 1.0);
-    float dens_mul = mix(0.12, 2.50, density);
-
-    if(density < 0.01) { out_color = vec4(0.0, 0.0, 0.0, 1.0); return; }
-
-    if(tweak < 0.01) { out_color = vec4(0.0, 0.0, 0.0, 1.0); return; }
-
     vec2 uv = frag_coord / max(u_resolution, vec2(1.0));
     float zoom = max(u_params[0], 0.25);
-    float contrast = clamp(u_params[1], 0.35, 2.5);
-    float hue = fract(u_params[2]);
+    float contrast = clamp(u_params[1], 0.35, 2.5) / 2.5;
+    float hue = u_params[2];
     float detail = clamp(u_params[3], 0.05, 1.0);
-    float scale = (2.2 + 5.0 * detail) * dens_mul * mix(0.45, 2.2, tweak);
-    vec2 p = (uv - 0.5) * (zoom * scale);
-    p += 0.15 * vec2(sin(u_time * 0.9145), cos(u_time * 0.7316));
-    vec2 g = floor(p);
-    vec2 f = fract(p);
-    float md = 8.0;
+    float wash = clamp(u_params[4], 0.0, 1.0);
+    float density = clamp(u_params[5], 0.0, 1.0);
+    float scale = clamp(u_params[6], 0.0, 1.0);
+    float on = smoothstep(0.0, 0.06, density) * smoothstep(0.0, 0.06, scale);
+    vec2 p = (uv - 0.5) * 3.2 * zoom * mix(0.35, 2.2, density) * mix(2.0, 0.6, scale) * (0.8 + detail);
+    p += 0.25 * vec2(sin(u_time * 0.31), cos(u_time * 0.24));
+    vec2 cell = floor(p);
+    float near = 8.0;
+    float next = 8.0;
+    float place = 0.0;
+    float total = 0.0;
     for(int j = -1; j <= 1; j++)
     for(int i = -1; i <= 1; i++)
     {
-        vec2 o = vec2(float(i), float(j));
-        vec2 n = vec2(vwHash(g + o), vwHash(g + o + 7.1));
-        n = 0.5 + 0.5 * sin(u_time * 1.568 + 6.2831853 * n);
-        float d = length(o + n - f);
-        md = min(md, d);
+        vec2 id = cell + vec2(float(i), float(j));
+        vec2 h = vec2(vfxHash21(id), vfxHash21(id + 57.0));
+        float d = length(id + 0.5 + 0.38 * sin(u_time * 0.55 + 6.2831853 * h) - p);
+        next = min(next, max(d, near));
+        near = min(near, d);
+        float w = exp(-d * 16.0);
+        place += w * h.x;
+        total += w;
     }
-    float v = pow(clamp(1.0 - md, 0.0, 1.0), mix(2.2, 0.9, contrast / 2.5));
-    float rim = pow(clamp(1.0 - abs(md - 0.35) * 4.0, 0.0, 1.0), 2.0);
-    v = max(v * 0.75, rim);
-    float h = fract(hue + md * 0.4 + u_time * 0.06532);
-    vec3 rgb = vfxHsv2rgb(vec3(h, 0.85, 1.0));
-    /* Wash: 0 = crests on black only; soft body scales with wash. */
-    {
-        float _raw = clamp(v, 0.0, 1.0);
-        float _crest = pow(_raw, 2.85);
-        v = mix(_crest, _raw, wash);
-    }
-
-    out_color = vec4(mix(vec3(0.0), rgb, v), 1.0);
+    place /= total;
+    float frame = 1.0 - smoothstep(0.0, mix(0.30, 0.16, contrast), next - near);
+    float pane = wash * (0.25 + 0.55 * place) * (1.0 - 0.6 * near);
+    vec3 glass = vfxHsv2rgb(vec3(hue + 0.55 * place + 0.10 * near, 0.95, 1.0));
+    vec3 lead = vfxHsv2rgb(vec3(hue + 0.55 * place + 0.08, 0.45, 1.0));
+    out_color = vec4(mix(glass * pane, lead, frame * 0.9) * on, 1.0);
 }

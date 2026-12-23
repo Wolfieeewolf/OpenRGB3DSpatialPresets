@@ -1,7 +1,7 @@
 name: Jewel Scatter
 class: shader_field_jewel_scatter
 category: Shader Field
-description: Soft sparkle dots (Wash / Density / look sliders; vfx colour)
+description: Cut gems that light up one after another in their own colours
 global: color speed brightness size scale detail frequency
 user_colors: 1
 colors: #40E0FF #FFFFFF
@@ -12,35 +12,47 @@ param: detail
 param: wash
 param: density
 param: amount
-slider: wash 0 100 60 pct | Wash: | Soft fill (0 = off — crests only on black, 100 = full soft look)
-slider: density 0 100 50 pct | Density: | Feature spacing / count (0 = sparse / nearly off, 100 = dense)
+slider: wash 0 100 60 pct | Wash: | Soft glow between the bright parts (0 = black there)
+slider: density 0 100 50 pct | Density: | How much there is (0 = off)
 slider: amount 0 100 55 pct | Amount | Jewel amount
 
-float jsHash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 void spatialMain(out vec4 out_color, in vec2 frag_coord)
 {
-    float wash = clamp(u_params[4], 0.0, 1.0);
-    float density = clamp(u_params[5], 0.0, 1.0);
-    float tweak = clamp(u_params[6], 0.0, 1.0);
-    float dens_mul = mix(0.12, 2.50, density);
-
-    if(density < 0.01) { out_color = vec4(0.0, 0.0, 0.0, 1.0); return; }
-
     vec2 uv = frag_coord / max(u_resolution, vec2(1.0));
     float zoom = max(u_params[0], 0.25);
-    float contrast = clamp(u_params[1], 0.35, 2.5);
-    float hue = fract(u_params[2]);
+    float contrast = clamp(u_params[1], 0.35, 2.5) / 2.5;
+    float hue = u_params[2];
     float detail = clamp(u_params[3], 0.05, 1.0);
-    vec2 p = (uv - 0.5) * (3.0 * zoom * dens_mul * (0.75 + detail));
-    p += vec2(u_time * 0.3135, -u_time * 0.209);
-    vec2 g = floor(p);
-    vec2 f = fract(p) - 0.5;
-    float h0 = jsHash(g);
-    float tw = 0.45 + 0.55 * sin((u_time * 2.613) * (3.0 + 5.0 * h0) + h0 * 30.0);
-    float jewel = exp(-dot(f, f) * mix(14.0, 32.0, contrast / 2.5)) * step(mix(0.95, 0.45, tweak), h0) * tw * tweak;
-    float trail = exp(-abs(f.y) * 10.0) * exp(-abs(f.x) * 4.0) * step(0.78, h0) * 0.45;
-    float v = mix(clamp(jewel, 0.0, 1.0), clamp(jewel + trail, 0.0, 1.0), wash);
-    float hh = fract(hue + h0 * 0.55 + u_time * 0.06532);
-    vec3 rgb = vfxHsv2rgb(vec3(hh, 0.85, 1.0));
-    out_color = vec4(mix(vec3(0.0), rgb, v), 1.0);
+    float wash = clamp(u_params[4], 0.0, 1.0);
+    float density = clamp(u_params[5], 0.0, 1.0);
+    float amount = clamp(u_params[6], 0.0, 1.0);
+    float on = smoothstep(0.0, 0.06, density);
+    vec2 p = (uv - 0.5) * 3.2 * zoom * mix(0.5, 2.0, density) * (0.8 + detail);
+    p += u_time * vec2(0.07, -0.05);
+    vec2 cell = floor(p);
+    vec3 lights = vec3(0.0);
+    float tip = 0.0;
+    for(int j = -1; j <= 1; j++)
+    for(int i = -1; i <= 1; i++)
+    {
+        vec2 id = cell + vec2(float(i), float(j));
+        float h = vfxHash21(id);
+        /* Each time it lights up a gem has a new place, colour and turn. */
+        float clock = u_time * (0.22 + 0.20 * h) + 9.0 * h;
+        vec2 again = id + 37.0 * floor(clock);
+        float pick = vfxHash21(again + 3.0);
+        float shown = sin(3.14159265 * fract(clock)) * smoothstep(1.0, 1.1, pick + 1.35 * amount);
+        vec2 at = id + 0.25 + 0.5 * vec2(vfxHash21(again + 11.0), vfxHash21(again + 23.0));
+        vec2 d = p - at;
+        float ang = 6.2831853 * pick + 0.4 * u_time;
+        d = vec2(cos(ang) * d.x + sin(ang) * d.y, cos(ang) * d.y - sin(ang) * d.x);
+        /* Four flat sides, with a soft glow round them. */
+        float side = max(abs(d.x), abs(d.y));
+        float gem = 1.0 - smoothstep(0.20, 0.42, side);
+        float glow = exp(-dot(d, d) * mix(4.0, 7.0, contrast)) * (0.25 + 0.65 * wash);
+        vfxAddLight(lights, shown * max(gem, glow), pick);
+        tip = max(tip, shown * gem * (0.5 + 0.5 * d.x / 0.34));
+    }
+    vec3 rgb = vfxHsv2rgb(vec3(hue + vfxLightHue(lights), 0.9, 1.0));
+    out_color = vec4(mix(rgb, vec3(1.0), 0.55 * clamp(tip, 0.0, 1.0)) * lights.x * on, 1.0);
 }
