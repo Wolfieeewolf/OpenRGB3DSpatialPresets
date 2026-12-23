@@ -2,8 +2,9 @@
 name: Space
 class: Starfield
 category: Volume
-description: Stars, streaks, and tunnels that fill a sparse LED room (denser atlas + vfx soft edges)
+description: Stars, warp streaks, a black hole, tunnels and a plasma globe that fill the room
 resolution: 48
+instances: 40
 global: speed brightness frequency detail size scale fps color surface position strip bands count
 pattern_label: Mode:
 pattern_key: mode
@@ -37,447 +38,318 @@ finish: hex
 # Source: LED cube fly-through demos (ideas only) - sparse-room fill, streak warp.
 
 # Effect
-float hash11(float n) { return vfxHash11(n); }
-float hash_signed(float n)
+/* Stars, Twinkle, Warp, Hyperdrive, Point Tunnel, Fibonacci Sphere and Crystal are points; particleMain works them out
+   once a frame. a = place, how bright   b = direction, colour   c = length, width, hotness, glint   d = reach squared
+   Point Tunnel: a = ring middle x y, its z, how bright   b.x = its radius.  Plasma Globe: a = the axis of an arc. */
+const int kStars = 0, kTwinkle = 1, kWarp = 2, kHyper = 3, kHole = 4, kWorm = 5, kTunnel = 6, kSphere = 7,
+          kCrystal = 8, kGlobe = 9;
+const float kTau = 6.2831853;
+
+float sfRand(float i, float salt) { return vfxHash21(vec2(i, salt)); }
+
+struct Space
 {
-    return hash11(n) * 2.0 - 1.0;
-}
-float softband(float d, float s)
+    int mode;
+    float count;
+    float thick;
+    float size;
+    float sway;
+    float sparkle;
+    float scroll;
+    float clock;
+    float span;
+    float soft; /* half width of a point: never thinner than a grid cell */
+};
+
+Space readSpace()
 {
-    return vfxSoftBand(d, max(s, 0.028));
+    Space s;
+    s.mode = int(clamp(u_params[1], 0.0, 9.0) + 0.5);
+    s.count = floor(clamp(u_params[2], 12.0, 48.0) + 0.5);
+    s.thick = max(u_params[3], 0.03);
+    s.size = clamp(u_params[4], 0.35, 2.5);
+    s.sway = clamp(u_params[6], 0.0, 1.0);
+    s.sparkle = clamp(u_params[7], 0.0, 1.0);
+    s.scroll = fract(u_params[8]);
+    s.clock = u_params[0] * (0.90 + 0.45 * clamp(u_params[9], 0.0, 1.0));
+    s.span = 0.96 * (0.72 + 0.48 * s.size);
+    s.soft = max(0.098 + 0.28 * s.thick * s.size, max(3.7 / max(u_res, 8.0), 0.042));
+    return s;
 }
-/* Fat core + readable halo - sized for sparse device grids. */
-float sfPoint(float d, float soft)
+
+/* cos(n x angle - phase) for the direction u, without the angle itself: atan has a seam. */
+float sfTurns(vec2 u, int n, float phase)
 {
-    return vfxCoreRim(d, max(soft, 0.040));
+    vec2 p = u;
+    for(int i = 1; i < n; ++i) p = vec2(p.x * u.x - p.y * u.y, p.x * u.y + p.y * u.x);
+    return p.x * cos(phase) + p.y * sin(phase);
 }
-float sfCross(vec3 dlt, float soft, float rot)
-{
-    float s = max(soft, 0.036);
-    float c = cos(rot);
-    float sn = sin(rot);
-    vec3 q = vec3(c * dlt.x + sn * dlt.z, dlt.y, -sn * dlt.x + c * dlt.z);
-    float arm_w = s * 0.38;
-    float arm_l = s * 2.55;
-    float plus = max(
-        exp(-(q.x * q.x) / (arm_w * arm_w)) * exp(-(q.y * q.y + q.z * q.z) / (arm_l * arm_l)),
-        exp(-(q.y * q.y) / (arm_w * arm_w)) * exp(-(q.x * q.x + q.z * q.z) / (arm_l * arm_l)));
-    float c45 = 0.70710678;
-    vec3 r = vec3(c45 * (q.x - q.z), q.y, c45 * (q.x + q.z));
-    float xarm = max(
-        exp(-(r.x * r.x) / (arm_w * arm_w)) * exp(-(r.y * r.y + r.z * r.z) / (arm_l * arm_l)),
-        exp(-(r.z * r.z) / (arm_w * arm_w)) * exp(-(r.x * r.x + r.y * r.y) / (arm_l * arm_l)));
-    return clamp(max(plus, xarm), 0.0, 1.0);
-}
-float sfStreak(vec3 dlt, vec3 dir, float soft_along, float soft_side)
-{
-    float dn = length(dir);
-    vec3 u = (dn > 1e-4) ? (dir / dn) : vec3(0.0, 0.0, 1.0);
-    float along = dot(dlt, u);
-    float side = length(dlt - u * along);
-    float a = max(soft_along, 0.028);
-    float b = max(soft_side, 0.018);
-    float head = exp(-(along * along) / (a * a * 0.55));
-    float trail = exp(-(along * along) / (a * a * 2.8)) * step(along, 0.0);
-    return clamp(max(head, trail * 0.60) * exp(-(side * side) / (b * b)), 0.0, 1.0);
-}
+
 vec2 tunnelPath(float x, float sway)
 {
-    float TAU = 6.2831853;
-    vec2 offs = vec2(0.0);
-    offs.x = 0.2 * sin(TAU * x * 0.5) + 0.4 * sin(TAU * x * 0.2 + 0.3);
-    offs.y = 0.3 * cos(TAU * x * 0.3) + 0.2 * cos(TAU * x * 0.1);
-    offs *= smoothstep(1.0, 4.0, abs(x) + 1.0);
-    offs *= (0.2 + 0.8 * clamp(sway, 0.0, 1.0));
-    return offs;
+    return vec2(0.2 * sin(kTau * x * 0.5) + 0.4 * sin(kTau * x * 0.2 + 0.3),
+                0.3 * cos(kTau * x * 0.3) + 0.2 * cos(kTau * x * 0.1)) * (0.2 + 0.8 * sway);
 }
-vec3 sfRotX(vec3 p, float a)
+
+void particleMain(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
 {
-    float c = cos(a);
-    float s = sin(a);
-    return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z);
+    a = b = c = d = vec4(0.0);
+    Space s = readSpace();
+    float n = float(i) + 1.0;
+    if(s.mode == kTunnel)
+    {
+        /* 24 rings that come closer; ring i is always the same distance behind ring i - 1. */
+        if(i >= 24) return;
+        float cam = s.clock * (0.55 + 0.55 * s.sway);
+        float z01 = fract(n / 24.0 - cam * 0.25);
+        float near = 0.8 * z01 + 0.4;
+        a.xy = tunnelPath(cam, s.sway) - tunnelPath(cam + z01, s.sway);
+        a.z = z01 * 2.0 - 1.0;
+        a.w = (1.0 - 0.80 * z01) * (mod(n, 4.0) < 1.5 ? 1.0 : 0.60);
+        a.w *= smoothstep(0.0, 0.08, z01) * (1.0 - smoothstep(0.90, 1.0, z01));
+        b.x = 0.22 / (near * near) * (0.80 + 0.70 * s.size);
+        b.w = vfxLoop01(1.0 - z01 + 2.0 * s.scroll);
+        return;
+    }
+    if(s.mode == kGlobe)
+    {
+        if(n > clamp(s.count * 0.40, 5.0, 14.0) + 0.5) return;
+        vec3 axis = vec3(sfRand(n, 1.0), sfRand(n, 2.0), sfRand(n, 3.0)) * 2.0 - 1.0;
+        float spin = s.clock * (0.35 + 0.85 * s.sway);
+        a.xyz = vfxRotY(vfxRotX(normalize(axis + 1e-3), spin * 0.7 + n * 0.4), spin * 1.1);
+        a.w = 0.55 + 0.45 * sin(s.clock * (1.4 + 1.6 * s.sparkle) + n * 2.3);
+        return;
+    }
+    if(n > s.count || s.mode == kHole || s.mode == kWorm) return;
+
+    vec3 at;
+    vec3 dir = vec3(0.0, 0.0, -1.0);
+    float life = 1.0;
+    float hue;
+    float hot;
+    float glint = 0.0;
+    float along = s.soft;
+    float soft = s.soft;
+    if(s.mode == kStars || s.mode == kTwinkle)
+    {
+        /* Spread evenly over the view; each trip through the room starts somewhere new. */
+        float t = s.clock * (s.mode == kStars ? 0.16 : 0.035) * mix(0.8, 1.2, sfRand(n, 21.0)) + sfRand(n, 22.0);
+        float go = floor(t);
+        float z01 = 1.0 - (t - go);
+        float ring = sqrt(fract((n + go * 5.0) * 0.618034));
+        float turn = (n + go * 5.0) * 2.39996323;
+        at = vec3(cos(turn) * ring, sin(turn) * ring, z01 * 2.0 - 1.0) * s.span;
+        at.xy += vec2(sin(s.clock * 0.32 + n), cos(s.clock * 0.26 + n * 1.3)) * s.sway * 0.04 * s.span;
+        life = smoothstep(0.0, 0.14, z01) * (1.0 - smoothstep(0.84, 1.0, z01)) * mix(0.6, 1.0, sfRand(n, 23.0 + go));
+        float beat = s.clock * (0.7 + 1.5 * s.sparkle + 0.8 * sfRand(n, 24.0)) + n * 2.4;
+        float swell = 0.5 + 0.5 * sin(beat);
+        if(s.mode == kTwinkle)
+        {
+            glint = swell * swell * swell;
+            life *= 0.22 + 0.78 * glint;
+            soft *= 0.85 + 0.35 * glint;
+        }
+        else
+        {
+            life *= 1.0 - 0.40 * s.sparkle * swell;
+            soft *= mix(1.20, 0.80, z01);
+        }
+        along = soft;
+        /* Far is cool, near is warm. */
+        hue = mix(0.95, 0.25, z01) + 0.20 * (sfRand(n, 25.0 + go) - 0.5) + 2.0 * s.scroll;
+        hot = max(glint, 0.55 * (1.0 - z01));
+    }
+    else if(s.mode == kWarp || s.mode == kHyper)
+    {
+        /* Streaks that open out from the middle as they come. */
+        bool hyper = s.mode == kHyper;
+        float t = s.clock * (hyper ? 0.46 : 0.26) * mix(0.8, 1.2, sfRand(n, 31.0)) + sfRand(n, 32.0);
+        float go = floor(t);
+        float close = t - go;
+        close *= 0.35 + 0.65 * close;
+        float turn = kTau * fract(n * 0.618034 + go * 0.381966);
+        float aim = mix(0.16, 0.60, sfRand(n, 33.0 + go));
+        float open = aim / (1.12 - close);
+        at = vec3(cos(turn) * open, sin(turn) * open, 1.0 - 2.0 * close) * s.span;
+        dir = vec3(cos(turn) * aim / ((1.12 - close) * (1.12 - close)), sin(turn) * aim / ((1.12 - close) * (1.12 - close)),
+                   -2.0);
+        float grow = (hyper ? 2.4 : 1.4) * (0.6 + 0.5 * s.size);
+        along = soft * (1.2 + grow * close);
+        soft *= mix(0.65, hyper ? 0.90 : 1.0, close);
+        life = smoothstep(0.0, 0.18, close) * mix(0.45, 1.0, close) * (1.0 - smoothstep(0.90, 1.0, close));
+        hue = mix(0.15, 0.95, close) + 0.10 * sfRand(n, 34.0 + go) + 2.0 * s.scroll;
+        hot = close * (hyper ? 0.85 : 0.50);
+    }
+    else
+    {
+        float y = 1.0 - (n - 0.5) / s.count * 2.0;
+        float turn = n * 2.39996323;
+        float r = sqrt(1.0 - y * y);
+        at = vec3(cos(turn) * r, y, sin(turn) * r);
+        float tumble = s.clock * (0.35 + 1.2 * s.sway);
+        if(s.mode == kCrystal)
+        {
+            /* The same points pressed onto the eight faces. */
+            at *= 1.05 / (abs(at.x) + abs(at.y) + abs(at.z));
+            at = vfxRotZ(at, tumble * 0.38);
+            hue = 0.5 + 0.5 * y + 0.35 * abs(y);
+        }
+        else
+        {
+            hue = 0.5 + 0.5 * y;
+        }
+        at = vfxRotY(vfxRotX(at, tumble * 0.55), tumble * 0.72) * s.span;
+        life = 1.0 - 0.35 * s.sparkle * (0.5 + 0.5 * sin(s.clock * (1.2 + 1.6 * s.sparkle) + n * 2.4));
+        hue += 2.0 * s.scroll;
+        hot = 0.5;
+    }
+    float reach = max(along * 2.6, soft * 3.0);
+    a = vec4(at, life);
+    b = vec4(normalize(dir), vfxLoop01(hue));
+    c = vec4(along, soft, hot, glint);
+    d = vec4(reach * reach, 0.0, 0.0, 0.0);
 }
-vec3 sfRotY(vec3 p, float a)
+
+/* A cross of light in front of the viewer, for the peak of a twinkle. */
+float sfGlint(vec3 dlt, float soft)
 {
-    float c = cos(a);
-    float s = sin(a);
-    return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z);
+    vec3 thin = dlt * dlt / (soft * soft * 0.14);
+    vec3 wide = dlt * dlt / (soft * soft * 6.5);
+    return max(exp(-thin.x - wide.y - thin.z), exp(-wide.x - thin.y - thin.z));
 }
-vec3 sfRotZ(vec3 p, float a)
-{
-    float c = cos(a);
-    float s = sin(a);
-    return vec3(c * p.x - s * p.y, s * p.x + c * p.y, p.z);
-}
+
 void volumeMain(out vec4 out_color, in vec3 p01)
 {
-    float clock_in = u_params[0];
-    int mode = int(clamp(u_params[1], 0.0, 9.0) + 0.5);
-    int count = int(clamp(u_params[2], 12.0, 48.0) + 0.5);
-    float thickness = max(u_params[3], 0.03);
-    float size_m = clamp(u_params[4], 0.35, 2.5);
-    float fill = clamp(u_params[5], 0.4, 1.0);
-    float drift = clamp(u_params[6], 0.0, 1.0);
-    float twinkle = clamp(u_params[7], 0.0, 1.0);
-    float hue_scroll = fract(u_params[8]);
-    float freq_n = clamp(u_params[9], 0.0, 1.0);
-    float time_sec = clock_in * (0.90 + 0.45 * freq_n);
-    float progress = fract(clock_in * 0.15);
-
-    float fov = 2.0 / max(fill, 0.4);
-    vec3 led = (p01 - vec3(0.5)) * fov;
-    float sway = drift * 0.22;
-    float sway_c = cos(time_sec * 0.35 * max(sway, 0.02) * 6.0 + 0.4);
-    float sway_s = sin(time_sec * 0.28 * max(sway, 0.02) * 6.0);
-    float led_vx = led.x * (1.0 + sway * 0.08 * sway_c) - led.y * sway * 0.12 * sway_s;
-    float led_vy = led.y * (1.0 + sway * 0.08 * sway_c) + led.x * sway * 0.12 * sway_s;
-    float led_vz = led.z;
-    vec3 led_p = vec3(led_vx, led_vy, led_vz);
-    float radial = length(vec2(led_vx, led_vy));
-    float ang = atan(led_vy, led_vx);
-    float voxel = 2.0 / max(u_res, 8.0);
-    float soft_floor = max(voxel * 1.85, 0.042);
-    float span = 0.96 * (0.72 + 0.48 * size_m);
+    Space s = readSpace();
+    float fov = 2.0 / clamp(u_params[5], 0.4, 1.0);
+    vec3 led = (p01 - 0.5) * fov;
+    float lean = 0.06 * s.sway * sin(s.clock * 0.25);
+    led.xy = vec2(led.x - led.y * lean, led.y + led.x * lean);
+    float radial = length(led.xy);
+    vec2 way2 = led.xy / max(radial, 1e-4);
+    float soft_floor = max(3.7 / max(u_res, 8.0), 0.042);
 
     float intensity = 0.0;
     float palette01 = 0.5;
     float hotness = 0.0;
-
-    if(mode == 4)
+    if(s.mode == kHole)
     {
-        /* Blackhole - accretion disk + photon ring + jets (room-scaled). */
-        float r_xy = max(radial, 1e-4);
-        float horizon = 0.16 * (0.85 + 0.55 * size_m);
-        float disk_outer = span * 1.02;
-        float disk_thick = max(0.070, max(thickness * 0.85 * size_m, soft_floor));
-        float in_horizon = step(r_xy, horizon) * step(-0.40 * size_m, led_vz) * step(led_vz, 0.40 * size_m);
-
-        float plane = exp(-(led_vz * led_vz) / (disk_thick * disk_thick * 3.0));
-        float disk = plane * smoothstep(horizon * 1.02, horizon * 1.45, r_xy)
-                           * (1.0 - smoothstep(disk_outer * 0.78, disk_outer, r_xy));
-        float clock = time_sec * (0.55 + 0.85 * drift);
-        float spiral = 0.5 + 0.5 * sin(5.0 * ang - log(r_xy + 0.02) * 4.2 - clock * 3.2);
-        float arms = 0.5 + 0.5 * sin(2.0 * ang - log(r_xy + 0.02) * 2.1 - clock * 1.6);
-        float photon = exp(-pow((r_xy - horizon * 1.28) / max(0.045 + 0.05 * thickness, soft_floor), 2.0));
-        float lens = exp(-pow((r_xy - horizon) / 0.12, 2.0)) * 0.60;
-        float jet = exp(-(r_xy * r_xy) / max(0.05 * size_m, 0.025))
-                  * exp(-pow(abs(led_vz) - disk_outer * 0.55, 2.0) / max(0.22, 0.10 * size_m))
-                  * 0.42;
-
-        intensity = disk * (0.30 + 0.45 * spiral + 0.30 * arms) + photon * 1.70 + lens + jet;
-        intensity *= 1.0 - in_horizon;
-        intensity *= 1.0 - smoothstep(1.20, 1.65, length(vec2(led_vx, led_vy)) / max(fov * 0.5, 1.0));
-        intensity = clamp(intensity * 1.15, 0.0, 1.0);
-        palette01 = fract(1.0 - r_xy / max(disk_outer, 0.1) + hue_scroll);
-        hotness = clamp(1.0 - (r_xy - horizon) / max(disk_outer * 0.55, 0.2), 0.0, 1.0) * 0.60 + photon * 0.45;
+        /* Black hole: a disc of glowing gas, brighter where it spins towards you, a thin ring of light and two jets. */
+        float r = max(radial, 1e-4);
+        float horizon = 0.16 * (0.85 + 0.55 * s.size);
+        float rim = s.span * 1.02;
+        float disc_w = max(0.85 * s.thick * s.size, max(0.070, soft_floor)) * 1.73;
+        float clock = s.clock * (0.55 + 0.85 * s.sway);
+        float disc = vfxSoftBand(led.z, disc_w) * smoothstep(horizon * 1.02, horizon * 1.45, r)
+                     * (1.0 - smoothstep(rim * 0.70, rim, r));
+        float wind = log(r + 0.02);
+        float spiral = 0.5 + 0.5 * sfTurns(way2, 3, wind * 4.2 + clock * 2.4);
+        float arms = 0.5 + 0.5 * sfTurns(way2, 2, wind * 2.1 + clock * 1.6);
+        float beam = 1.0 + 0.35 * sfTurns(way2, 1, 1.0);
+        float light_ring = vfxSoftBand(r - horizon * 1.28, max(0.045 + 0.05 * s.thick, soft_floor))
+                           * vfxSoftBand(led.z, 0.45 * s.size);
+        float jet_w = max(0.16 * sqrt(s.size), soft_floor) * (0.7 + 0.6 * abs(led.z));
+        float jet = vfxSoftBand(r, jet_w) * smoothstep(0.10, 0.45, abs(led.z)) * (1.0 - smoothstep(0.75, 1.25, abs(led.z)))
+                    * (0.55 + 0.20 * sin(abs(led.z) * 9.0 - clock * 3.0));
+        float dark = (1.0 - smoothstep(horizon * 0.85, horizon * 1.05, r)) * (1.0 - smoothstep(0.10, 0.35, abs(led.z)));
+        intensity = disc * beam * (0.25 + 0.50 * spiral * spiral + 0.35 * arms) + light_ring * 0.95;
+        intensity = clamp(max(intensity * (1.0 - dark), jet), 0.0, 1.0);
+        float heat = clamp(1.0 - (r - horizon) / max(rim - horizon, 0.2), 0.0, 1.0);
+        palette01 = vfxLoop01(0.12 + 0.83 * heat + 2.0 * s.scroll);
+        hotness = clamp(heat * 0.6 * disc + light_ring * 0.45, 0.0, 1.0);
     }
-    else if(mode == 5)
+    else if(s.mode == kWorm)
     {
-        /* Wormhole - thick tunnel wall + rings + helix. */
-        float depth = clamp(led_vz * 0.5 + 0.5, 0.0, 1.0);
-        float tunnel_r = 0.58 * (0.75 + 0.55 * size_m);
-        float wall_w = max(0.060, max(thickness * 0.75 * size_m, soft_floor));
-        float wall = exp(-pow((radial - tunnel_r) / wall_w, 2.0));
-        float clock = time_sec * (0.40 + 0.70 * drift);
-        float rings = 0.5 + 0.5 * cos((depth * 6.5 + clock * 0.85) * 6.2831853);
-        float helix = 0.5 + 0.5 * cos(7.0 * ang + depth * (6.0 + drift * 5.0) - clock * 5.5);
-        float perspective = 0.35 + 0.65 * (1.0 - depth * 0.85);
-        float core_glow = (1.0 - smoothstep(0.0, tunnel_r * 0.85, radial)) * 0.18
-                          * (0.40 + 0.60 * rings) * perspective;
-        float mouth = exp(-pow(abs(led_vz) - 0.92 * span / max(fov * 0.5, 1.0), 2.0) / 0.14)
-                    * smoothstep(tunnel_r * 0.65, tunnel_r * 1.20, radial) * 0.50;
-
-        intensity = wall * (0.35 + 0.35 * rings + 0.55 * helix) * perspective + core_glow + mouth;
-        if(radial > tunnel_r + wall_w * 3.2)
-            intensity *= 0.0;
-        intensity = clamp(intensity * 1.35, 0.0, 1.0);
-        palette01 = fract(depth + ang * 0.08 + hue_scroll);
-        hotness = depth * 0.40 + mouth * 0.35;
+        /* Wormhole: the wall of a tunnel, rings that rush past and a twisting helix. */
+        float depth = clamp(led.z * 0.5 + 0.5, 0.0, 1.0);
+        float tunnel_r = 0.58 * (0.75 + 0.55 * s.size);
+        float wall_w = max(0.75 * s.thick * s.size, max(0.060, soft_floor));
+        float wall = vfxSoftBand(radial - tunnel_r, wall_w);
+        float clock = s.clock * (0.40 + 0.70 * s.sway);
+        float rings = 0.5 + 0.5 * cos((depth * 3.5 + clock * 0.55) * kTau);
+        float helix = 0.5 + 0.5 * sfTurns(way2, 3, clock * 3.4 - depth * (6.0 + s.sway * 5.0));
+        float near = 1.0 - 0.60 * depth;
+        float inside = (1.0 - smoothstep(0.0, tunnel_r * 0.95, radial)) * 0.22 * (0.35 + 0.65 * rings);
+        intensity = clamp((wall * (0.25 + 0.40 * rings + 0.70 * helix * helix) + inside) * near * 1.35, 0.0, 1.0);
+        palette01 = vfxLoop01(depth + 0.12 * sfTurns(way2, 1, clock) + 2.0 * s.scroll);
+        hotness = (1.0 - depth) * 0.5 * wall * helix;
     }
-    else if(mode == 6)
+    else if(s.mode == kGlobe)
     {
-        /* Point Tunnel - fat ring dots scrolling on continuous time. */
-        float TAU = 6.2831853;
-        float cam_z = time_sec * (0.55 + 0.55 * drift);
-        float n_pts = max(float(count), 16.0);
-        float rep = TAU / n_pts;
-        float point_sz = max(0.048, max(thickness * 0.62 * size_m, soft_floor));
-        float z_sig = max(0.16, point_sz * 3.6 + 0.12 * size_m);
-        float best = 0.0;
-        float best_shade = 0.0;
-        float spin = cam_z * 0.35;
-        for(int i = 1; i <= 24; i++)
-        {
-            float fi = float(i);
-            float layers = 24.0;
-            float pz = 1.0 - (fi / layers);
-            pz -= mod(cam_z, 4.0 / layers);
-            float pz_draw = pz;
-            if(pz_draw < 0.05)
-                pz_draw += 4.0 / layers;
-            if(pz_draw > 0.03 && pz_draw < 1.2)
-            {
-                float path_t = cam_z + pz_draw;
-                vec2 cam_offs = tunnelPath(cam_z, drift);
-                vec2 offs = tunnelPath(path_t, drift) - cam_offs;
-                float den = pz_draw * 0.8 + 0.4;
-                float ring_rad = 0.22 * (1.0 / (den * den)) * (0.80 + 0.70 * size_m);
-                float ring_z = pz_draw * 2.0 - 1.0;
-                vec2 p = vec2(led_vx, led_vy) + offs;
-                float pa = atan(p.y, p.x) + spin;
-                float slot = floor(pa / rep + 0.5);
-                float a0 = slot * rep;
-                vec2 nearest = vec2(cos(a0), sin(a0)) * ring_rad;
-                float pdist = length(p - nearest);
-                float zdist = abs(led_vz - ring_z);
-                float shade = clamp(1.0 - pz_draw, 0.08, 1.0);
-                float glow = softband(pdist, point_sz) * softband(zdist, z_sig);
-                float stripe = (mod(floor(fi * 0.5), 2.0) < 0.5) ? 1.0 : 0.60;
-                float contrib = glow * shade * stripe;
-                if(contrib > best)
-                {
-                    best = contrib;
-                    best_shade = shade;
-                }
-            }
-        }
-        intensity = clamp(best * 2.05, 0.0, 1.0);
-        palette01 = fract(best_shade + hue_scroll);
-        hotness = clamp(best_shade * best_shade * 0.85, 0.0, 1.0);
-        if(twinkle > 0.01)
-        {
-            float shimmer = 0.78 + 0.22 * sin(time_sec * (2.2 + twinkle * 4.5) + ang * 8.0 + cam_z);
-            intensity *= mix(1.0, shimmer, twinkle);
-        }
-    }
-    else if(mode == 7)
-    {
-        /* Fibonacci Sphere - fat rotating shell points. */
-        float golden = 2.39996323;
-        float n = max(float(count), 16.0);
-        float rad = span;
-        float point_sz = max(0.050, max(thickness * 0.62 * size_m, soft_floor));
-        float tumble = 0.35 + 1.4 * drift;
-        float ax = time_sec * tumble * 0.55;
-        float ay = time_sec * tumble * 0.72 + progress * 0.15;
-        float best = 0.0;
-        float best_y = 0.0;
-        for(int i = 0; i < 48; i++)
-        {
-            float fi = float(i);
-            float slot_on = 1.0 - step(float(count), fi);
-            float y = 1.0 - (fi + 0.5) / n * 2.0;
-            float rr = sqrt(max(0.0, 1.0 - y * y));
-            float th = fi * golden;
-            vec3 pt = vec3(cos(th) * rr, y, sin(th) * rr) * rad;
-            pt = sfRotY(sfRotX(pt, ax), ay);
-            float d = length(led_p - pt);
-            float glow = softband(d, point_sz) * slot_on;
-            if(glow > best)
-            {
-                best = glow;
-                best_y = y * 0.5 + 0.5;
-            }
-        }
-        intensity = clamp(best * 1.95, 0.0, 1.0);
-        palette01 = fract(best_y + hue_scroll);
-        hotness = clamp(best * 0.55, 0.0, 1.0);
-        if(twinkle > 0.01)
-            intensity *= 0.82 + 0.18 * sin(time_sec * (2.6 + twinkle * 3.8) + best_y * 9.0);
-    }
-    else if(mode == 8)
-    {
-        /* Crystal - octahedron lattice with fat vertices. */
-        float n = max(float(count), 16.0);
-        float rad = span;
-        float point_sz = max(0.048, max(thickness * 0.60 * size_m, soft_floor));
-        float tumble = 0.4 + 1.5 * drift;
-        float ax = time_sec * tumble * 0.70;
-        float ay = time_sec * tumble * 0.50;
-        float az = time_sec * tumble * 0.38;
-        float best = 0.0;
-        float best_h = 0.0;
-        for(int i = 0; i < 48; i++)
-        {
-            float fi = float(i);
-            float slot_on = 1.0 - step(float(count), fi);
-            float y = 1.0 - (fi + 0.5) / n * 2.0;
-            float ring = max(0.08, 1.0 - abs(y));
-            float th = fi * 2.39996323 + floor(fi * 0.25) * 0.785398;
-            vec3 pt = normalize(vec3(cos(th) * ring, y, sin(th) * ring)) * rad;
-            float l1 = abs(pt.x) + abs(pt.y) + abs(pt.z);
-            pt *= (rad * 1.05) / max(l1, 1e-3);
-            pt = sfRotZ(sfRotY(sfRotX(pt, ax), ay), az);
-            float d = length(led_p - pt);
-            float glow = softband(d, point_sz) * slot_on;
-            float edge = softband(d, point_sz * 2.4) * 0.28 * slot_on;
-            float contrib = max(glow, edge);
-            if(contrib > best)
-            {
-                best = contrib;
-                best_h = fract(fi / n + abs(y) * 0.35);
-            }
-        }
-        intensity = clamp(best * 1.90, 0.0, 1.0);
-        palette01 = fract(best_h + hue_scroll);
-        hotness = clamp(best * 0.5, 0.0, 1.0);
-    }
-    else if(mode == 9)
-    {
-        /* Plasma Globe - glass shell + fat lightning arcs. */
-        float R = span;
-        float rr = length(led_p);
-        float shell_w = max(0.055, max(thickness * 0.58 * size_m, soft_floor));
-        float shell = softband(rr - R, shell_w);
-        float glass = pow(1.0 - clamp(abs(rr - R) / max(R * 0.20, 0.05), 0.0, 1.0), 2.0) * 0.55;
-        float core = exp(-(rr * rr) / max(0.06 * size_m, 0.030)) * 0.28;
-        int arc_n = int(clamp(float(count) * 0.40, 5.0, 14.0) + 0.5);
+        /* Plasma Globe: a glass ball with arcs that wander over it from a hot core. */
+        float dist = length(led);
+        vec3 way = led / max(dist, 1e-3);
+        float shell_w = max(s.soft * 0.9, 0.055);
+        float shell = vfxSoftBand(dist - s.span, shell_w);
+        float glass = vfxSoftBand(dist - s.span, s.span * 0.16) * 0.12;
+        float core = vfxSoftBand(dist, 0.24 * sqrt(s.size)) * 0.9;
+        float within = smoothstep(0.0, 0.15, dist) * (1.0 - smoothstep(s.span, s.span + shell_w * 1.6, dist));
         float arcs = 0.0;
-        float hot_arc = 0.0;
-        float spin = time_sec * (0.35 + 0.85 * drift);
-        for(int i = 0; i < 14; i++)
+        KEEP_LOOP for(int i = 0; i < 14; ++i)
         {
-            float fi = float(i);
-            float slot_on = 1.0 - step(float(arc_n), fi);
-            vec3 axv = normalize(vec3(
-                hash_signed(fi * 3.1 + 1.0),
-                hash_signed(fi * 5.7 + 2.0),
-                hash_signed(fi * 7.3 + 3.0)));
-            axv = sfRotY(sfRotX(axv, spin * 0.7 + fi * 0.4), spin * 1.1);
-            vec3 pdir = led_p / max(rr, 1e-3);
-            float eq = abs(dot(pdir, axv));
-            float bolt_w = 0.065 + 0.070 * thickness;
-            float on_shell = softband(rr - R, shell_w * 1.8);
-            float pulse = 0.50 + 0.50 * sin(time_sec * (2.0 + twinkle * 3.2) + fi * 2.3);
-            float jag = 0.5 + 0.5 * sin(dot(pdir, axv.yzx) * 12.0 + time_sec * 4.5 + fi);
-            float bolt = softband(eq, bolt_w) * on_shell * pulse * (0.45 + 0.55 * jag) * slot_on;
-            arcs = max(arcs, bolt);
-            hot_arc = max(hot_arc, bolt * pulse);
-        }
-        intensity = clamp(glass * 0.55 + shell * 0.30 + arcs * 1.75 + core, 0.0, 1.0);
-        palette01 = fract(rr / max(R, 0.1) + hue_scroll + arcs * 0.15);
-        hotness = clamp(hot_arc * 0.9 + core * 0.5, 0.0, 1.0);
-    }
-    else if(mode == 0 || mode == 1)
-    {
-        /* Stars / Twinkle - fat volumetric points; continuous fly-through on time. */
-        float soft = max(0.040, max(thickness * 0.70 * size_m, soft_floor));
-        float travel = time_sec * ((mode == 0) ? 0.18 : 0.04);
-        float best = 0.0;
-        float best_h = 0.0;
-        float best_hot = 0.0;
-        float golden = 2.39996323;
-        for(int i = 0; i < 48; i++)
-        {
-            float fi = float(i);
-            float slot_on = 1.0 - step(float(count), fi);
-            /* Stratified fill: golden spiral in XZ + hashed height (fewer empty pockets). */
-            float ring = sqrt((fi + 0.5) / max(float(count), 1.0));
-            float th = fi * golden;
-            float hx = 0.5 + cos(th) * ring * 0.48;
-            float hz = 0.5 + sin(th) * ring * 0.48;
-            float hy = hash11(fi * 78.233 + 22.0);
-            hx = mix(hx, hash11(fi * 12.9898 + 11.0), 0.35);
-            hz = mix(hz, hash11(fi * 45.164 + 33.0), 0.35);
-            vec3 c = vec3(hx, hy, hz) * 2.0 - 1.0;
-            c *= span;
-            float z01 = fract(hz - travel + drift * 0.015 * sin(time_sec * 0.7 + fi));
-            c.z = (z01 * 2.0 - 1.0) * span;
-            c.x += sin(time_sec * 0.32 + fi) * sway * 0.10 * span;
-            c.y += cos(time_sec * 0.26 + fi * 1.3) * sway * 0.10 * span;
-
-            vec3 dlt = led_p - c;
-            float d = length(dlt);
-            float glow = sfPoint(d, soft);
-            float mag = 0.60 + 0.40 * hash11(fi * 3.7 + 40.0);
-            float bright = mag;
-
-            if(mode == 1)
+            vec4 axis = particle(i, 0);
+            if(axis.w > 0.0)
             {
-                float rate = 0.85 + twinkle * 3.8 + hash11(fi + 35.0) * 2.2;
-                float ph = time_sec * rate + hz * 6.2831853;
-                /* Wider duty so sparse rooms still catch flashes. */
-                float flash = pow(max(0.0, sin(ph)), 4.5);
-                float hold = smoothstep(0.15, 0.55, flash);
-                bright = 0.18 + 0.82 * hold;
-                float crossv = sfCross(dlt, soft * 1.05, fi * 1.7) * hold;
-                glow = max(glow * (0.40 + 0.60 * hold), crossv * 1.25);
-            }
-            else if(twinkle > 0.01)
-            {
-                float ph = time_sec * (1.1 + twinkle * 2.2) + fi;
-                bright *= 0.72 + 0.28 * pow(max(0.0, sin(ph)), 3.5);
-            }
-
-            float contrib = glow * bright * slot_on;
-            if(contrib > best)
-            {
-                best = contrib;
-                /* Far = cooler violet bias; near = warmer (LoRA near/far colours). */
-                float nearness = 1.0 - z01;
-                best_h = fract(hue_scroll + mix(0.68, 0.06, nearness) * 0.55 + hx * 0.12);
-                best_hot = (mode == 1)
-                    ? clamp((bright - 0.35) * 1.2, 0.0, 1.0)
-                    : clamp(nearness * 0.55 + 0.12, 0.0, 1.0);
+                /* Each arc runs out from the core along its axis, bent a little on the way. */
+                float bend = 0.16 * sin(dist * 7.0 - s.clock * 2.2 + float(i) * 1.9);
+                float off = length(way - normalize(axis.xyz + bend * axis.yzx));
+                arcs = max(arcs, vfxCoreRim(off * max(dist, 0.25), s.soft * (0.75 + 0.6 * dist / s.span)) * axis.w);
             }
         }
-        intensity = clamp(best * 2.05, 0.0, 1.0);
-        palette01 = best_h;
-        hotness = best_hot;
+        arcs *= within;
+        intensity = clamp(glass + shell * (0.12 + 0.6 * arcs) + arcs * 0.95 + core, 0.0, 1.0);
+        palette01 = vfxLoop01(0.30 + 0.35 * dist / s.span + 0.30 * arcs + 2.0 * s.scroll);
+        hotness = clamp(arcs * 0.9 + core * 0.5, 0.0, 1.0);
     }
     else
     {
-        /* Warp / Hyperdrive - continuous fly-through streaks. */
-        float soft = max(0.038, max(thickness * 0.65 * size_m, soft_floor));
-        float travel = time_sec * ((mode == 3) ? 0.62 : 0.38);
-        float streak_mul = (mode == 3) ? (14.0 + 16.0 * size_m) : (8.0 + 10.0 * size_m);
-        float best = 0.0;
-        float best_h = 0.0;
-        float best_hot = 0.0;
-        for(int i = 0; i < 48; i++)
+        vec3 light = vec3(0.0);
+        float hot = 0.0;
+        if(s.mode == kTunnel)
         {
-            float fi = float(i);
-            float slot_on = 1.0 - step(float(count), fi);
-            float dir_x = hash_signed(fi * 12.9898 + 31.0);
-            float dir_y = hash_signed(fi * 78.233 + 32.0);
-            float dir_len = length(vec2(dir_x, dir_y)) + 1e-4;
-            float ux = dir_x / dir_len;
-            float uy = dir_y / dir_len;
-            float aim = 0.18 + 1.10 * hash11(fi * 45.1 + 33.0);
-            float seed_d = hash11(fi * 91.7 + 34.0);
-
-            float depth = fract(seed_d - travel);
-            float nearness = 1.0 - depth;
-            float persp = 1.0 / max(0.05, 0.06 + depth * 0.94);
-            float px = ux * aim * persp * span * 0.95;
-            float py = uy * aim * persp * span * 0.95;
-            float pz = (depth * 2.0 - 1.0) * span;
-
-            vec3 c = vec3(px, py, pz);
-            vec3 dlt = led_p - c;
-            vec3 motion = normalize(vec3(px * 0.15, py * 0.15, -1.0) + vec3(ux, uy, 0.0) * 0.05);
-            float along_s = soft * (1.0 + nearness * streak_mul * 0.14);
-            float side_s = soft * ((mode == 3) ? 0.70 : 0.85);
-            float streak = sfStreak(dlt, motion, along_s, side_s);
-            float core = sfPoint(length(dlt), soft * 0.95);
-            float bright = 0.28 + 0.95 * nearness;
-            if(mode == 3)
-                bright = 0.22 + 1.20 * nearness;
-
-            float contrib = max(streak, core * 0.90) * bright * slot_on;
-            contrib *= 1.0 - smoothstep(1.40, 1.90, length(vec2(led_vx, led_vy)) / max(span, 0.5));
-
-            if(contrib > best)
+            /* Rings of dots; every dot sits on its ring wherever the ring has turned to. */
+            float dots = floor(max(s.count, 16.0) * 0.5);
+            float turn = s.clock * 0.19 * (1.0 + s.sway);
+            float deep = max(0.12 + 0.10 * s.size, s.soft * 1.3);
+            KEEP_LOOP for(int i = 0; i < 24; ++i)
             {
-                best = contrib;
-                best_h = fract(nearness * 0.65 + hue_scroll + fi * 0.02);
-                best_hot = clamp(nearness * ((mode == 3) ? 0.85 : 0.50), 0.0, 1.0);
+                vec4 a = particle(i, 0);
+                float z_off = led.z - a.z;
+                if(a.w > 0.004 && abs(z_off) < deep * 2.5)
+                {
+                    vec4 b = particle(i, 1);
+                    vec2 p = led.xy - a.xy;
+                    float at = floor((atan(p.y, p.x + 1e-6) - turn) / kTau * dots + 0.5) / dots * kTau + turn;
+                    float off = length(p - vec2(cos(at), sin(at)) * b.x);
+                    float v = vfxCoreRim(off, s.soft) * vfxSoftBand(z_off, deep) * a.w;
+                    vfxAddLight(light, v, b.w);
+                    hot = max(hot, v * a.w);
+                }
             }
         }
-        intensity = clamp(best * ((mode == 3) ? 2.10 : 1.90), 0.0, 1.0);
-        palette01 = best_h;
-        hotness = best_hot;
+        else
+        {
+            int count = int(s.count);
+            KEEP_LOOP for(int i = 0; i < count; ++i)
+            {
+                vec4 a = particle(i, 0);
+                vec4 d = particle(i, 3);
+                vec3 dlt = led - a.xyz;
+                if(a.w > 0.004 && dot(dlt, dlt) < d.x)
+                {
+                    vec4 b = particle(i, 1);
+                    vec4 c = particle(i, 2);
+                    float v = vfxCoreRim(length(dlt), c.y);
+                    if(c.x > c.y * 1.01) v = max(v * 0.9, vfxStreak(dlt, b.xyz, c.x, c.y));
+                    if(c.w > 0.01) v = max(v, sfGlint(dlt, c.y) * c.w);
+                    vfxAddLight(light, v * a.w, b.w);
+                    hot = max(hot, v * a.w * c.z);
+                }
+            }
+        }
+        intensity = vfxSaturate(light.x);
+        palette01 = vfxLightHue(light);
+        hotness = hot;
     }
-
-    out_color = vec4(clamp(intensity, 0.0, 1.0), fract(palette01), clamp(hotness, 0.0, 1.0), 1.0);
+    out_color = vec4(clamp(intensity, 0.0, 1.0), palette01, clamp(hotness, 0.0, 1.0), 1.0);
 }

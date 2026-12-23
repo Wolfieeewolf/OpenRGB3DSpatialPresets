@@ -4,7 +4,7 @@
 Validates FolderVolume / Shader Field headers, bans legacy GLSL, scans for
 reserved GLSL identifiers in effect bodies, and does light timeline .fx checks.
 
-Exit 0 on success. Use --compile-glsl with moderngl for optional Core 410
+Exit 0 on success. Use --compile-glsl with moderngl for optional OpenGL 4.3
 compile of volumeMain / spatialMain wrappers (skipped if moderngl missing
 unless --require-compile). The compile needs the plugin's source for its shared
 vfx* functions: ../OpenRGB3DSpatialPlugin, or --plugin <folder>.
@@ -244,10 +244,27 @@ def check_fx(path: Path, issues: list[str]) -> None:
             )
 
 
-def shared_vfx_glsl(plugin: Path) -> str:
-    """The vfx* functions the plugin puts in front of every shader body."""
-    source = (plugin / "shared" / "Shaders" / "SpatialVfxLib410.h").read_text(encoding="utf-8")
-    return "".join(re.findall(r'R"GLSL\((.*?)\)GLSL"', source, re.S))
+GLSL_START = """#version 430 core
+#define KEEP_LOOP
+#define UNIFORMS(slot) layout(std140, binding = slot) uniform
+#define TEXTURE(slot) layout(binding = slot) uniform
+"""
+
+
+def plugin_glsl(plugin: Path, name: str) -> str:
+    """One of the shader files the plugin puts round an effect body."""
+    return (plugin / "resources" / "shaders" / "effects" / name).read_text(encoding="utf-8")
+
+
+def wrapped(plugin: Path, body: str, last: str) -> list[str]:
+    """The shaders the plugin makes of a body: see GpuField::SetBody."""
+    start = "".join(plugin_glsl(plugin, n) for n in ("points.glsl", "field.glsl", "vfx.glsl")) + body + "\n"
+    if "particleMain(" not in body:
+        return [GLSL_START + start + plugin_glsl(plugin, last)]
+    return [
+        GLSL_START + "#define PARTICLES\n" + start + plugin_glsl(plugin, last),
+        GLSL_START + start + plugin_glsl(plugin, "particles.glsl"),
+    ]
 
 
 def first_glsl_error(error: Exception) -> str:
@@ -266,7 +283,7 @@ def try_compile_glsl(issues: list[str], require: bool, plugin: Path) -> None:
         return
 
     try:
-        vfx = shared_vfx_glsl(plugin)
+        plugin_glsl(plugin, "vfx.glsl")
     except OSError as e:
         msg = f"plugin source not found (use --plugin): {e}"
         if require:
@@ -275,72 +292,27 @@ def try_compile_glsl(issues: list[str], require: bool, plugin: Path) -> None:
             print(f"note: {msg}; skipping compile")
         return
 
-    vert = """#version 410 core
+    vert = """#version 430 core
 layout(location=0) in vec2 a_position;
 void main() { gl_Position = vec4(a_position, 0.0, 1.0); }
 """
-    volume_head = """#version 410 core
-uniform float u_time;
-uniform float u_res;
-uniform vec2 u_atlas;
-uniform float u_params[64];
-uniform sampler2D u_media;
-out vec4 frag_color;
-void volumeMain(out vec4 out_color, in vec3 p01);
-"""
-    volume_tail = """
-void main() {
-    float n = max(u_res, 1.0);
-    float fx = floor(gl_FragCoord.x);
-    float fy = floor(gl_FragCoord.y);
-    float slice = floor(fy / n);
-    float ly = fy - slice * n;
-    vec3 p01 = vec3((fx + 0.5) / n, (ly + 0.5) / n, (slice + 0.5) / n);
-    vec4 c = vec4(0.0);
-    volumeMain(c, clamp(p01, 0.0, 1.0));
-    frag_color = vec4(clamp(c.rgb, 0.0, 1.0), 1.0);
-}
-"""
-    spatial_head = """#version 410 core
-uniform float u_time;
-uniform vec2 u_resolution;
-uniform float u_params[8];
-out vec4 frag_color;
-void spatialMain(out vec4 out_color, in vec2 frag_coord);
-"""
-    spatial_tail = """
-void main() {
-    vec4 c = vec4(0.0);
-    spatialMain(c, gl_FragCoord.xy);
-    frag_color = clamp(c, 0.0, 1.0);
-}
-"""
 
     try:
-        ctx = moderngl.create_standalone_context(require=410)
+        ctx = moderngl.create_standalone_context(require=430)
     except Exception as e:
-        msg = f"OpenGL 410 context unavailable: {e}"
+        msg = f"OpenGL 4.3 context unavailable: {e}"
         if require:
             issues.append(msg)
         else:
             print(f"note: {msg}; skipping compile")
         return
 
-    for folder in VOLUME_FOLDERS:
-        for path in sorted((EFFECTS / folder).glob("*.fs")):
-            header, body, _ = split_fs_header_body(path.read_text(encoding="utf-8"))
-            body = resolve_shader_body(path, header, body)
-            frag = volume_head + vfx + body + volume_tail
-            try:
-                ctx.program(vertex_shader=vert, fragment_shader=frag)
-            except Exception as e:
-                issues.append(f"{path}: GLSL compile failed: {first_glsl_error(e)}")
-
-    sf = EFFECTS / "shader-field"
-    if sf.is_dir():
-        for path in sorted(sf.glob("*.fs")):
-            _, body, _ = split_fs_header_body(path.read_text(encoding="utf-8"))
-            frag = spatial_head + vfx + body + spatial_tail
+    jobs = [(path, "volume.glsl") for f in VOLUME_FOLDERS for path in sorted((EFFECTS / f).glob("*.fs"))]
+    jobs += [(path, "screen.glsl") for path in sorted((EFFECTS / "shader-field").glob("*.fs"))]
+    for path, last in jobs:
+        header, body, _ = split_fs_header_body(path.read_text(encoding="utf-8"))
+        body = resolve_shader_body(path, header, body)
+        for frag in wrapped(plugin, body, last):
             try:
                 ctx.program(vertex_shader=vert, fragment_shader=frag)
             except Exception as e:
@@ -353,7 +325,7 @@ def main() -> int:
     ap.add_argument(
         "--require-compile",
         action="store_true",
-        help="Fail if moderngl / GL 410 context unavailable",
+        help="Fail if moderngl / GL 4.3 context unavailable",
     )
     ap.add_argument(
         "--plugin",

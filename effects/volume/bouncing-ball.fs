@@ -2,14 +2,14 @@
 name: Bouncing Ball
 class: BouncingBall
 category: Volume
-description: Soft bouncing spheres with optional trails and wall squash - readable on sparse LED rooms
+description: Glowing balls that bounce round the room, flatten on the walls and light the floor where they land
 resolution: 48
 global: speed brightness frequency detail size scale fps color surface position strip bands count
 slider: ball_size 0 140 72 unit pct | Ball size: | Sphere radius (scales with Size). 0 = off.
 slider: softness 0 160 88 unit pct | Softness: | Core / rim glow width (0 = sharpest)
 slider: trail 0 100 40 unit pct | Trail: | Motion streak behind each ball (0 = off)
 slider: squash 0 100 55 unit pct | Squash: | Flatten against walls on impact (0 = off)
-slider: gravity 0 100 48 unit pct | Gravity: | Extra vertical bounce bias (0 = free / billiard)
+slider: gravity 0 100 48 unit pct | Gravity: | Arc of a real bounce (0 = straight lines, like billiards)
 param: ball_sim
 param: gcount 2 32
 param: size
@@ -25,133 +25,121 @@ colors: 7C2D12 C2410C EA580C FBBF24 FEF3C7 FFFBEB
 finish: hex
 
 # Effect
-float bbHash(float n)
+/* particleMain works out each ball once a frame.
+   a = place, squash x     b = speed, squash y     c = colour, squash z, floor ring: size, strength
+   d = reach squared */
+float bbRand(float i, float salt) { return vfxHash21(vec2(i, salt)); }
+
+/* There and back between lo and hi. Gives the place and which way it goes. */
+vec2 bbBounce(float from01, float speed, float t, float lo, float hi)
 {
-    return vfxHash11(n);
+    float range = max(hi - lo, 1e-4);
+    float m = mod(from01 * range + speed * t, 2.0 * range);
+    return m <= range ? vec2(lo + m, speed) : vec2(hi - (m - range), -speed);
 }
-float bounce1D(float x0, float v, float t, float lo, float hi)
+
+float bbRadius()
 {
-    float L = max(hi - lo, 1e-4);
-    float p = (x0 - lo) + v * t;
-    float period = 2.0 * L;
-    float m = mod(p, period);
-    if(m < 0.0) m += period;
-    return (m <= L) ? (lo + m) : (hi - (m - L));
-}
-/* Instantaneous bounce velocity sign from triangle-wave path. */
-float bounceVel1D(float x0, float v, float t, float lo, float hi)
-{
-    float L = max(hi - lo, 1e-4);
-    float p = (x0 - lo) + v * t;
-    float period = 2.0 * L;
-    float m = mod(p, period);
-    if(m < 0.0) m += period;
-    float going = step(m, L);
-    return abs(v) * (going * 2.0 - 1.0) * sign(v + 1e-6);
-}
-void volumeMain(out vec4 out_color, in vec3 p01)
-{
-    float sim_t = u_params[0];
-    int count = int(clamp(u_params[1], 2.0, 32.0) + 0.5);
-    float size_m = max(u_params[2], 0.35);
     float size01 = clamp(u_params[3], 0.0, 1.6);
-    float soft01 = clamp(u_params[4], 0.0, 1.8);
-    float trail01 = clamp(u_params[5], 0.0, 1.0);
-    float squash01 = clamp(u_params[6], 0.0, 1.0);
-    float grav01 = clamp(u_params[7], 0.0, 1.0);
-    float hue_scroll = fract(u_params[8]);
-    float hue_dens = max(u_params[9], 1.0);
-    float detail = clamp(u_params[10], 0.05, 1.0);
+    return clamp((0.028 + 0.14 * size01) * (0.55 + 0.55 * max(u_params[2], 0.35)), 0.022, 0.30);
+}
 
-    if(size01 < 0.01)
-    {
-        out_color = vec4(0.0);
-        return;
-    }
-
-    float radius = clamp((0.028 + 0.14 * size01) * (0.55 + 0.55 * size_m), 0.022, 0.30);
-    float soft = max(radius * mix(0.55, 1.55, soft01 / 1.6) * mix(1.15, 0.75, detail), 0.020);
+void particleMain(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
+{
+    a = b = c = d = vec4(0.0);
+    float count = floor(clamp(u_params[1], 2.0, 32.0) + 0.5);
+    if(float(i) >= count || u_params[3] < 0.01) return;
+    float squash = clamp(u_params[6], 0.0, 1.0);
+    float gravity = clamp(u_params[7], 0.0, 1.0);
+    float trail = clamp(u_params[5], 0.0, 1.0);
+    float soft01 = clamp(u_params[4], 0.0, 1.8) / 1.6;
+    float n = float(i) + 1.0;
+    float t = u_params[0] + bbRand(n, 47.0) * 30.0;
+    float radius = bbRadius();
     float lo = radius;
     float hi = 1.0 - radius;
-    /* Speed from global Motion (Speed) is already in ball_sim; keep a mild room pace. */
-    float speed = mix(0.22, 0.78, 0.55);
 
-    float intensity = 0.0;
-    float hue01 = hue_scroll;
+    /* Sideways: never so slow that a ball seems stuck. */
+    float vx = (bbRand(n, 1.0) < 0.5 ? -1.0 : 1.0) * mix(0.16, 0.46, bbRand(n, 2.0)) * mix(1.0, 0.72, gravity);
+    float vz = (bbRand(n, 3.0) < 0.5 ? -1.0 : 1.0) * mix(0.16, 0.46, bbRand(n, 4.0)) * mix(1.0, 0.72, gravity);
+    vec2 x = bbBounce(bbRand(n, 5.0) * 2.0, vx, t, lo, hi);
+    vec2 z = bbBounce(bbRand(n, 6.0) * 2.0, vz, t, lo, hi);
 
-    for(int k = 0; k < 32; k++)
+    /* Up and down: straight like a billiard ball, or the arc of a real bounce, or in between. */
+    float height = mix(0.55, 1.0, bbRand(n, 7.0)) * (hi - lo);
+    float hop = 0.38 / sqrt(height);
+    float beat = t * hop + bbRand(n, 8.0);
+    float u = fract(beat);
+    float straight = 1.0 - abs(2.0 * u - 1.0);
+    float arc = 4.0 * u * (1.0 - u);
+    float y = lo + height * mix(straight, arc, gravity);
+    float vy = height * hop * mix(u < 0.5 ? 2.0 : -2.0, 4.0 - 8.0 * u, gravity);
+
+    /* Flat against the wall it touches, and wider the other ways. */
+    vec3 at = vec3(x.x, y, z.x);
+    vec3 near_wall = 1.0 - smoothstep(vec3(0.0), vec3(radius * 1.1), min(at - lo, vec3(hi) - at));
+    if(height < hi - lo - 0.01) near_wall.y = 1.0 - smoothstep(0.0, radius * 1.1, y - lo);
+    vec3 flat3 = near_wall * squash * 0.42;
+    vec3 form = 1.0 - flat3 + 0.5 * (flat3.yzx + flat3.zxy);
+
+    /* The floor lights up where it lands, and the ring runs out. */
+    float since = u / hop;
+    float ring = radius * (0.8 + 2.6 * since);
+    float ring_on = 0.55 * squash * gravity * smoothstep(0.0, 0.08, since) * (1.0 - smoothstep(0.08, 0.75, since));
+
+    vec3 speed = vec3(x.y, vy, z.y);
+    float soft = max(radius * mix(0.45, 1.25, soft01), 0.020);
+    float reach = max(radius * 1.4 + soft * 2.6, trail > 0.01 ? radius * mix(1.1, 3.0, trail) * 2.6 : 0.0);
+    a = vec4(at, form.x);
+    b = vec4(speed, form.y);
+    c = vec4(n * 0.381966, form.z, ring, ring_on);
+    d = vec4(reach * reach, bbBounce(bbRand(n, 5.0) * 2.0, vx, t - since, lo, hi).x,
+             bbBounce(bbRand(n, 6.0) * 2.0, vz, t - since, lo, hi).x, 0.0);
+}
+
+void volumeMain(out vec4 out_color, in vec3 p01)
+{
+    int count = int(clamp(u_params[1], 2.0, 32.0) + 0.5);
+    float soft01 = clamp(u_params[4], 0.0, 1.8) / 1.6;
+    float trail = clamp(u_params[5], 0.0, 1.0);
+    float scroll = 2.0 * fract(u_params[8]);
+    float bands = max(u_params[9] - 1.0, 0.0);
+    float radius = bbRadius();
+    float soft = max(radius * mix(0.45, 1.25, soft01) * mix(1.15, 0.75, clamp(u_params[10], 0.05, 1.0)), 0.020);
+    vec3 light = vec3(0.0);
+    float gloss = 0.0;
+    KEEP_LOOP for(int i = 0; i < count; ++i)
     {
-        float fk = float(k);
-        float slot_on = 1.0 - step(float(count), fk);
-        float hx = bbHash(fk * 131.0 + 1.7);
-        float hy = bbHash(fk * 313.0 + 5.0);
-        float hz = bbHash(fk * 919.0 + 2.3);
-        float x0 = mix(lo, hi, hx);
-        float y0 = mix(lo, hi, hy);
-        float z0 = mix(lo, hi, hz);
-
-        float vx = (bbHash(fk * 733.0) * 2.0 - 1.0) * speed * mix(0.75, 1.15, bbHash(fk * 11.0));
-        float vy = (bbHash(fk * 577.0) * 2.0 - 1.0) * speed * mix(0.85, 1.25, bbHash(fk * 19.0));
-        float vz = (bbHash(fk * 829.0) * 2.0 - 1.0) * speed * mix(0.75, 1.15, bbHash(fk * 29.0));
-        /* Gravity: bias vertical travel; 0 keeps free XYZ billiard. */
-        float g_boost = mix(1.0, 1.85, grav01);
-        float g_side = mix(1.0, 0.72, grav01);
-        vy *= g_boost;
-        vx *= g_side;
-        vz *= g_side;
-        vy += (1.0 - 2.0 * step(0.5, bbHash(fk * 41.0))) * speed * mix(0.12, 0.55, grav01);
-
-        float t = sim_t + bbHash(fk * 47.0) * 3.0;
-        float px = bounce1D(x0, vx, t, lo, hi);
-        float py = bounce1D(y0, vy, t, lo, hi);
-        float pz = bounce1D(z0, vz, t, lo, hi);
-        vec3 c = vec3(px, py, pz);
-
-        float wall_x = 1.0 - smoothstep(0.0, radius * 2.2, min(px - lo, hi - px));
-        float wall_y = 1.0 - smoothstep(0.0, radius * 2.2, min(py - lo, hi - py));
-        float wall_z = 1.0 - smoothstep(0.0, radius * 2.2, min(pz - lo, hi - pz));
-        float squash_amt = squash01;
-        float wx = mix(1.0, mix(1.0, 0.55, squash_amt), wall_x);
-        float wy = mix(1.0, mix(1.0, 0.55, squash_amt), wall_y);
-        float wz = mix(1.0, mix(1.0, 0.55, squash_amt), wall_z);
-
-        vec3 dlt = p01 - c;
-        dlt.x /= max(wx, 0.32);
-        dlt.y /= max(wy, 0.32);
-        dlt.z /= max(wz, 0.32);
-
-        float sd = vfxSdSphere(dlt, radius);
-        float body = vfxCoreRim(max(sd, 0.0), soft);
-        /* Hot core inside the sphere for a solid ball read on sparse LEDs. */
-        float inside = 1.0 - smoothstep(-radius * 0.15, radius * 0.35, sd);
-        float core = inside * (0.55 + 0.45 * (1.0 - vfxSaturate(length(dlt) / max(radius, 1e-4))));
-        float ball = vfxSaturate(max(body, core));
-
-        float tvx = bounceVel1D(x0, vx, t, lo, hi);
-        float tvy = bounceVel1D(y0, vy, t, lo, hi);
-        float tvz = bounceVel1D(z0, vz, t, lo, hi);
-        vec3 vel = vec3(tvx, tvy, tvz);
-        float streak = 0.0;
-        if(trail01 > 0.01)
+        vec4 a = particle(i, 0);
+        vec4 c = particle(i, 2);
+        vec4 d = particle(i, 3);
+        vec3 dlt = p01 - a.xyz;
+        if(dot(dlt, dlt) < d.x)
         {
-            float along = radius * mix(1.1, 2.8, trail01);
-            float side = radius * mix(0.38, 0.72, soft01 / 1.6);
-            streak = vfxStreak(dlt, -vel, along, side) * trail01;
-            /* Impact flash near walls. */
-            float impact = max(wall_x, max(wall_y, wall_z));
-            streak = max(streak, streak * (1.0 + 0.55 * impact * squash_amt));
+            vec4 b = particle(i, 1);
+            vec3 q = dlt / vec3(a.w, b.w, c.y);
+            float dist = length(q);
+            /* A solid ball lit from above, with a soft edge. */
+            float body = vfxCoreRim(max(dist - radius * 0.75, 0.0), soft);
+            float lit = 0.80 + 0.20 * dot(q / max(dist, 1e-4), normalize(vec3(0.35, 0.85, 0.25)));
+            float ball = body * mix(1.0, lit, smoothstep(0.0, radius * 0.5, dist));
+            float hue = c.x + scroll + 0.10 * bands * min(dist / radius, 2.0);
+            if(trail > 0.01)
+            {
+                /* A comet tail that cools behind it; longer when it flies fast. */
+                float fast = length(b.xyz);
+                float along = radius * mix(1.1, 3.0, trail) * vfxSaturate(0.35 + fast);
+                float tail = vfxStreak(dlt, b.xyz, along, radius * mix(0.50, 0.85, soft01)) * trail * 0.8;
+                vfxAddLight(light, tail * (1.0 - ball), vfxLoop01(hue - 0.18));
+            }
+            vfxAddLight(light, ball, vfxLoop01(hue));
+            gloss = max(gloss, ball * ball);
         }
-
-        float v = vfxSaturate(max(ball, streak * 0.85)) * slot_on;
-        if(v > intensity)
+        if(c.w > 0.004 && p01.y < 0.25)
         {
-            intensity = v;
-            float dens_extra = max(hue_dens - 1.0, 0.0);
-            float local = clamp(length(dlt) / max(radius, 1e-4), 0.0, 2.0);
-            hue01 = fract(hue_scroll + fk * 0.1056 + local * dens_extra * 0.14 + core * 0.04);
+            float ring = vfxSoftBand(length(p01.xz - d.yz) - c.z, radius * 0.45) * vfxSoftBand(p01.y, 0.09);
+            vfxAddLight(light, ring * c.w, vfxLoop01(c.x + scroll + 0.12));
         }
     }
-
-    float gloss01 = clamp(pow(clamp(intensity, 0.0, 1.0), 1.35) * 0.92, 0.0, 1.0);
-    out_color = vec4(clamp(intensity, 0.0, 1.0), hue01, gloss01, 1.0);
+    out_color = vec4(vfxSaturate(light.x), vfxLightHue(light), 0.92 * gloss, 1.0);
 }

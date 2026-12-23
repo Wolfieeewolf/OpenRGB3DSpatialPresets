@@ -5,8 +5,10 @@ Soft 3-D field effects. Each `.fs` file implements `volumeMain(out vec4 out_colo
 ## Atlas / VFX
 
 - Prefer `resolution: 40`–`48` (engine max **64**; default assist is 32). Denser atlas = cleaner shells on the room grid overlay without changing LED point-eval.
-- The host injects **`SpatialVfxLib410`** (`vfx*`). Prefer `vfxCoreRim` / `vfxShell` / `vfxSoftBand` / `vfxFbm3` / `vfxHash*` for soft edges and noise instead of one-off helpers.
+- The host injects the shared `vfx*` functions (`resources/shaders/effects/vfx.glsl` in the plugin). Prefer `vfxCoreRim` / `vfxShell` / `vfxSoftBand` / `vfxFbm3` / `vfxHash*` for soft edges and noise instead of one-off helpers.
 - Keep look math; do not paste Shadertoy / CC BY-NC-SA sources (see repo CREDITS and plugin shader-conversion.md). Ideas-only `# Source:` lines are fine.
+
+- Many moving things (bubbles, sparks, stars): work each one out once a frame in `particleMain` and read it back with `particle(i, 0..3)`. See `bouncing-ball.fs` and the plugin's `Documentation/effects-engines.md`.
 
 ## Output
 
