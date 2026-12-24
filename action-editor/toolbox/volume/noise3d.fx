@@ -2,7 +2,6 @@
 name: Noise
 description: A moving 3D noise field
 section: volume
-alias: plasma3d
 
 # Look
 swatch: 140 80 255

@@ -2,7 +2,6 @@
 name: Set Level
 description: Holds one colour for the whole block
 section: basic
-alias: set_level
 
 # Look
 swatch: 255 80 40

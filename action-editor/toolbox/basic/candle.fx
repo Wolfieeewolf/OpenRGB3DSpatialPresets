@@ -2,7 +2,6 @@
 name: Candle
 description: A small irregular flicker
 section: basic
-alias: candle_flicker
 
 # Look
 swatch: 255 140 40

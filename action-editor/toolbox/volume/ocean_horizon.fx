@@ -2,7 +2,6 @@
 name: Ocean horizon
 description: Lower room rolls like water; upper room softens into sky
 section: volume
-alias: floating_ocean
 
 # Look
 swatch: 40 140 200

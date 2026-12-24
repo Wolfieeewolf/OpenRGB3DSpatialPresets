@@ -2,7 +2,6 @@
 name: Color Wash
 description: Colour drifts along the row
 section: basic
-alias: color_wash
 
 # Look
 swatch: 80 255 180
