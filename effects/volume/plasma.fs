@@ -6,6 +6,7 @@ category: Volume
 description: Layered room plasma that stays readable on sparse LED grids (denser atlas + vfx soft edges)
 resolution: 48
 colors: 0A1A2E 0E4D6B 1FA8A0 C45CFF F0C84A FFF8E8
+finish: hex
 finish: depth
 supports_strip_colormap: true
 supports_height_bands: true
@@ -124,7 +125,8 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         plasma_value = pow(clamp((plasma_value + 3.0) / 6.0, 0.0, 1.0), 0.68);
     }
 
-    /* Mild lift so sparse LEDs stay above black in troughs. */
-    plasma_value = clamp(plasma_value * 1.08 + 0.04, 0.0, 1.0);
-    out_color = vec4(plasma_value, plasma_value, plasma_value, 1.0);
+    /* The waves walk over all the colours; the troughs are dimmer, never black. */
+    float bright = smoothstep(0.10, 0.90, plasma_value);
+    float place = vfxLoop01(1.1 * plasma_value + 0.65 * (p01.x + p01.y + p01.z) - 1.05);
+    out_color = vec4(mix(0.45, 1.0, bright), place, 0.5 * bright, 1.0);
 }

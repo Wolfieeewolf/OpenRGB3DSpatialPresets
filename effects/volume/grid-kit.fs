@@ -4,7 +4,7 @@ class: GridKit
 category: Volume
 description: Scanner lasers, a hologram cube, roaming boxes, a Rubik cube, a plasma orb, hyperspace and lightning for 3D LED rooms (denser atlas + vfx soft edges)
 resolution: 48
-global: speed brightness frequency detail size scale fps color surface position strip bands path thickness
+global: speed brightness frequency detail size scale fps color surface position strip bands path@mode:0,1,2,4,5,6 thickness
 pattern_label: Mode:
 pattern_key: mode
 pattern: Scanner Laser
@@ -156,18 +156,16 @@ vec3 gkBoltVertex(vec3 a, vec3 e, vec3 pu, vec3 pv, float seed, float k, float j
          + pu * (hash21(vec2(seed, 20.0 + k)) * 2.0 - 1.0) * jag * taper
          + pv * (hash21(vec2(seed, 40.0 + k)) * 2.0 - 1.0) * jag * taper;
 }
-/* One strike, s = 0..1: dim stepped leader, blinding return stroke, up to two
- * re-strikes, then a short afterglow. */
+/* One strike, s = 0..1: a dim leader, a bright return stroke that swells and fades, and sometimes one
+ * weaker re-strike. Everything rises and falls softly: hard flashes in a row would strobe. */
 float gkStrikeEnvelope(float s, float restrike)
 {
     if(s < 0.0 || s > 1.0)
         return 0.0;
-    float leader = 0.30 * (1.0 - step(0.07, s));
-    float stroke = exp(-max(s - 0.07, 0.0) * 22.0) * step(0.07, s);
-    float r1 = 0.85 * exp(-max(s - 0.22, 0.0) * 28.0) * step(0.22, s) * step(0.35, restrike);
-    float r2 = 0.65 * exp(-max(s - 0.40, 0.0) * 30.0) * step(0.40, s) * step(0.65, restrike);
-    float after = 0.12 * (1.0 - smoothstep(0.07, 1.0, s)) * step(0.07, s);
-    return clamp(max(max(leader, stroke), max(max(r1, r2), after)), 0.0, 1.0);
+    float leader = 0.30 * smoothstep(0.0, 0.05, s);
+    float stroke = 0.70 * smoothstep(0.06, 0.16, s) * exp(-max(s - 0.16, 0.0) * 6.0);
+    float again = 0.30 * smoothstep(0.42, 0.56, s) * exp(-max(s - 0.56, 0.0) * 7.0) * step(0.5, restrike);
+    return (leader * exp(-max(s - 0.16, 0.0) * 5.0) + stroke + again) * (1.0 - smoothstep(0.80, 1.0, s));
 }
 /* Plasma Orb roaming path (Lissajous), turned to the Path axis. */
 vec3 gkOrbPath(float a, float span, int axis)
@@ -188,7 +186,8 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     float size_m = clamp(u_params[3], 0.35, 2.5);
     int axis = int(clamp(u_params[4], 0.0, 2.0) + 0.5);
     float detail = clamp(u_params[5], 0.05, 1.0);
-    float hue_scroll = fract(u_params[6]);
+    /* It starts again at 1: two trips over the colours there and back (vfxLoop01). */
+    float hue_scroll = 2.0 * u_params[6];
     float sway = clamp(u_params[7], 0.0, 1.5);
     float density = clamp(u_params[8], 0.15, 1.0);
 
@@ -239,7 +238,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
             best = max(best, max(max(beam, glint), max(trail, halo)));
         }
         intensity = best;
-        color_drv = fract(0.5 + 0.35 * lat0 + 0.20 * lat1 + hue_scroll);
+        color_drv = 0.5 + 0.45 * lat0 + 0.25 * lat1 + hue_scroll;
     }
     else if(mode == 1)
     {
@@ -287,7 +286,8 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         /* Projector shimmer: a soft, continuous brightness ripple (no hard on/off steps). */
         float shimmer = 0.88 + 0.12 * sin(motion * 9.0 + ax_c * 6.0);
         intensity = max(max(edges * 1.10, faces * 0.18), scan) * shimmer;
-        color_drv = fract(0.50 + 0.06 * ax_c + hue_scroll);
+        /* The colours run from one corner of the cube to the opposite one. */
+        color_drv = 0.5 + 0.21 * dot(q, vec3(1.0)) / box_s + hue_scroll;
     }
     else if(mode == 2)
     {
@@ -321,7 +321,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
             float glow = softband(box_d, half_w * 1.70) * slot_on;
             best = max(best, glow);
             if(glow >= best - 1e-5)
-                best_h = fract(fi * 0.13 + hue_scroll + motion * 0.03);
+                best_h = fi / 6.0 + hue_scroll + motion * 0.06;
         }
         intensity = best;
         color_drv = best_h;
@@ -423,7 +423,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         intensity = (1.0 - groove * 0.80) * depth;
 
         /* Six solid face colours; stickers track through every turn. */
-        color_drv = fract((float(face) + 0.5) / 6.0 + hue_scroll * 0.12);
+        color_drv = (float(face) + 0.5) / 6.0;
     }
     else if(mode == 4)
     {
@@ -445,7 +445,6 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         /* Faint light the orb throws on the room, so sparse LEDs far from it still react. */
         float room_light = exp(-d0 / 0.60) * 0.18;
         float best = max(max(core, corona), room_light);
-        float best_h = fract(0.62 + hue_scroll);
 
         /* Comet tail: sparks along the recent path, shrinking and jittering. */
         for(int i = 1; i <= 6; i++)
@@ -456,11 +455,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
                     + (vec3(hash21(vec2(fi, floor(motion * 9.0))), hash21(vec2(fi + 3.1, floor(motion * 9.0))),
                             hash21(vec2(fi + 6.2, floor(motion * 9.0)))) - 0.5) * rad * 0.45;
             float spark = softband(length(p - ci), max(rad * (0.42 - 0.05 * fi), half_w * 0.8)) * (1.0 - 0.14 * fi);
-            if(spark > best)
-            {
-                best = spark;
-                best_h = fract(0.66 + 0.02 * fi + hue_scroll);
-            }
+            best = max(best, spark);
         }
 
         /* Arcs: up to two discharges from the orb to a wall, timed like lightning. */
@@ -492,14 +487,11 @@ void volumeMain(out vec4 out_color, in vec3 p01)
                 prev = vk;
             }
             float arc = max(softband(d_arc, half_w * 1.1), exp(-d_arc / 0.16) * 0.35) * env;
-            if(arc > best)
-            {
-                best = arc;
-                best_h = fract(0.60 + hue_scroll);
-            }
+            best = max(best, arc);
         }
         intensity = best;
-        color_drv = best_h;
+        /* From the hot core outwards through the colours. */
+        color_drv = 1.0 - 0.85 * d0 + 0.5 * (swirl - 0.5) + hue_scroll;
     }
     else if(mode == 5)
     {
@@ -512,7 +504,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         float spread = mix(0.55, 1.45, sway_n);
         vec3 vp = ax_dir * 0.95;
         float best = 0.0;
-        float best_h = fract(0.58 + hue_scroll);
+        float best_h = 0.5 + hue_scroll;
         for(int i = 0; i < 24; i++)
         {
             if(i >= n_stars)
@@ -536,7 +528,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
             if(glow > best)
             {
                 best = glow;
-                best_h = fract(0.56 + 0.10 * hash21(vec2(seed, 3.0)) + hue_scroll);
+                best_h = 1.4 * hash21(vec2(seed, 3.0)) + 0.40 * t - 0.45 + hue_scroll;
             }
         }
         /* Soft glow at the vanishing point so the whole tunnel reads on sparse LEDs. */
@@ -561,7 +553,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         float core_w = half_w * (1.25 + 0.60 * storm);
         float best = 0.0;
         float sky = 0.0;
-        float best_h = fract(0.60 + hue_scroll);
+        float bolt_h = 0.0;
         for(int b = 0; b < 6; b++)
         {
             if(b >= n_bolts)
@@ -637,14 +629,14 @@ void volumeMain(out vec4 out_color, in vec3 p01)
             if(glow > best)
             {
                 best = glow;
-                best_h = fract(0.60 + 0.05 * hash21(vec2(seed, 9.0)) + hue_scroll);
+                bolt_h = 0.5 * hash21(vec2(seed, 9.0));
             }
             sky = max(sky, env * (0.10 + 0.25 * storm));
         }
         intensity = max(best, sky);
-        color_drv = best_h;
+        color_drv = 0.25 + 0.42 * dot(p, ax_dir) + 0.22 * dot(p, lat_u) + bolt_h + hue_scroll;
     }
 
     intensity = clamp(intensity * mix(1.08, 1.40, detail * 0.5 + 0.5), 0.0, 1.0);
-    out_color = vec4(intensity, fract(color_drv), clamp(pow(clamp(intensity, 0.0, 1.0), 1.35) * 0.92, 0.0, 1.0), 1.0);
+    out_color = vec4(intensity, vfxLoop01(color_drv), clamp(pow(clamp(intensity, 0.0, 1.0), 1.35) * 0.92, 0.0, 1.0), 1.0);
 }

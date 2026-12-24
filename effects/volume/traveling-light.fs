@@ -4,7 +4,7 @@ class: TravelingLight
 category: Volume
 description: Soft traveling beams and fronts that survive sparse LED rooms (denser atlas + vfx soft edges)
 resolution: 48
-global: speed brightness frequency detail size scale fps color surface position path plane strip bands
+global: speed brightness frequency size@mode:0,1,2,3,4,5,7,8 scale fps color surface position path@mode:0,1,2,3,4,5,6 plane@mode:8 strip bands
 pattern_label: Style:
 pattern_key: mode
 pattern: Comet
@@ -17,22 +17,22 @@ pattern: Moving Panes
 pattern: Crossing Beams
 pattern: Rotating Beam
 pattern: Wave Fronts
-combo: front_shape | Front shape:
+combo: front_shape 0 @mode:9 | Front shape:
 option: Circles
 option: Squares
 option: Lines
 option: Diagonal
-combo: front_edge | Front edge:
+combo: front_edge 0 @mode:9 | Front edge:
 option: Round
 option: Sharp
 option: Square
-slider: front_thickness 8 100 38 | Front thickness:
-combo: wipe_edge_shape | Wipe edge:
+slider: front_thickness 8 100 38 @mode:9 | Front thickness:
+combo: wipe_edge_shape 0 @mode:5 | Wipe edge:
 option: Round
 option: Sharp
 option: Square
-slider: num_divisions 2 16 4 | Panes divisions:
-slider: glow 15 100 55 unit pct | Glow (beams):
+slider: num_divisions 2 16 4 @mode:6 | Panes divisions:
+slider: glow 15 100 55 unit pct @mode:7,8 | Glow (beams):
 param: pattern
 param: motion_clock
 param: size
@@ -116,13 +116,15 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     float front_thick = clamp(u_params[11], 0.05, 1.0);
     float freq_n = max(u_params[12], 0.02);
 
-    /* Continuous travel phase from motion_clock - no progress wrap flash. */
-    float progress = fract(time_sec * freq_n * 0.22);
+    float travel = time_sec * freq_n * 0.22;
+    float progress = fract(travel);
 
     vec3 l = p01 * 2.0 - 1.0;
     float intensity = 0.0;
-    float driver = progress;
-    float aux = 0.0;
+    /* The colours run across the light, square to the way it travels, and move on with it. */
+    float along = axisComp(p01, ax);
+    float across = p01.x + p01.y + p01.z - along;
+    float place = across - 0.5;
 
     if(mode == 4)
     {
@@ -132,14 +134,11 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         float w = clamp(0.18 * size_scale, 0.06, 0.55) * tight_inv;
         float dist = abs(beam - axis_val);
         intensity = softBand(dist, w * 0.60) * (0.55 + 0.45 * (1.0 - smstep(0.0, w, dist)));
-        driver = clamp(1.0 - dist / max(w, 1e-5), 0.0, 1.0);
-        aux = (progress < 0.5) ? 1.0 : 0.0;
     }
     else if(mode == 5)
     {
-        float prog2 = fract(progress * 0.5) * 2.0;
-        if(prog2 > 1.0) prog2 = 2.0 - prog2;
-        float edge_distance = abs(p01.x - prog2);
+        float prog2 = vfxLoop01(travel); /* there and back */
+        float edge_distance = abs(along - prog2);
         float thickness_factor = 0.24 * size_scale * tight_inv;
         if(wipe_edge == 0)
         {
@@ -154,7 +153,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         float radial = length(l) * 0.5;
         float depth = 0.55 + 0.45 * (1.0 - min(1.0, radial / 1.7320508) * 0.5);
         intensity *= depth;
-        driver = fract(prog2 + progress * freq_n * 0.02);
+        place = across - 0.5;
     }
     else if(mode == 6)
     {
@@ -165,22 +164,21 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         float zone_id = float(zone - (zone / 2) * 2);
         float s = 0.5 * (1.0 + sin(sec * 3.14159265 * 4.0 + (zone_id > 0.5 ? 1.0 : -1.0) * progress * 6.2831853 + 0.78539816));
         intensity = 1.0;
-        driver = s;
-        aux = zone_id;
+        place = s;
     }
     else if(mode == 7)
     {
-        float sine_x = sin(progress * 3.14159265);
-        float sine_y = sin(progress * 3.14159265 * 1.3);
+        float sine_x = sin(travel * 3.14159265);
+        float sine_y = sin(travel * 3.14159265 * 1.3);
         float xp = 0.5 + sine_x * 0.5;
         float yp = 0.5 + sine_y * 0.5;
         float thick = clamp(0.10 * size_scale, 0.03, 0.24) * tight_inv;
         float soft = mix(0.10, 0.40, glow);
         float v1 = softBand(abs(p01.x - xp), thick * (0.55 + soft));
         float v2 = softBand(abs(p01.y - yp), thick * (0.55 + soft));
-        intensity = v1;
-        driver = v2;
-        aux = 1.0;
+        intensity = max(v1, v2);
+        /* Each beam has its own run of colours; they blend where the beams cross. */
+        place = mix(p01.x + p01.z + 0.5, p01.y + p01.z - 0.5, smstep(-0.35, 0.35, v1 - v2));
     }
     else if(mode == 8)
     {
@@ -194,7 +192,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         float core = 1.0 - smstep(0.0, width * 0.55, abs_diff);
         float halo = softBand(abs_diff, width * (0.85 + 0.9 * glow));
         intensity = max(core, halo * 0.65);
-        driver = fract(progress + progress * freq_n * 0.02);
+        place = 1.2 * length(l) - 0.6;
     }
     else if(mode == 9)
     {
@@ -234,21 +232,19 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         float radial = length(l) * 0.5;
         float depth = 0.72 + 0.28 * (1.0 - min(1.0, radial / 1.7320508) * 0.55);
         intensity *= depth;
-        driver = fract(pos01 * 0.35 + progress);
+        place = p01.y + 0.6 * (p01.x + p01.z) - 0.6;
     }
     else
     {
-        float axis_val = axisComp(p01, ax);
-        float span = 1.0;
-        float tail_len = max(0.12, 0.28 * span * size_scale * tight_inv);
+        float axis_val = along;
+        float tail_len = max(0.12, 0.28 * size_scale * tight_inv);
         if(mode == 1)
         {
             for(int c = 0; c < 4; c++)
             {
                 float p = fract(progress + float(c) / 4.0);
                 float i = softTail01(p, axis_val, tail_len);
-                float hue_off = i * 60.0 / 360.0;
-                if(i > intensity) { intensity = i; driver = fract(progress + hue_off); }
+                if(i > intensity) { intensity = i; place = across - 0.5 + 0.5 * float(c); }
             }
         }
         else if(mode == 2)
@@ -264,7 +260,6 @@ void volumeMain(out vec4 out_color, in vec3 p01)
             intensity = max(core * step(0.0, ahead + band * 0.08), tip);
             intensity *= 1.0 - smstep(band * 0.88, band * 1.20, max(0.0, ahead));
             intensity = max(intensity, softBand(distance, band * 0.55) * 0.35);
-            driver = fract(progress + progress * freq_n * 0.02);
         }
         else if(mode == 3)
         {
@@ -279,14 +274,17 @@ void volumeMain(out vec4 out_color, in vec3 p01)
             float path_pos = clamp((seg * n_rows + local) / (n_cols * n_rows), 0.0, 1.0);
             float tail = clamp(0.32 * size_scale, 0.14, 0.58) * tight_inv;
             intensity = softTail01(progress, path_pos, tail);
-            driver = path_pos;
+            float behind = fract(progress - path_pos + 0.2) - 0.2;
+            place = 3.2 * behind;
         }
         else
         {
             intensity = softTail01(progress, axis_val, tail_len);
-            driver = fract(progress + intensity * (60.0 / 360.0));
+            place += 0.25 * intensity;
         }
     }
 
-    out_color = vec4(clamp(intensity, 0.0, 1.0), clamp(driver, 0.0, 1.0), clamp(aux, 0.0, 1.0), 1.0);
+    intensity = clamp(intensity, 0.0, 1.0);
+    if(mode != 6) place += 2.0 * progress;
+    out_color = vec4(intensity, vfxLoop01(place), 0.8 * intensity * intensity, 1.0);
 }

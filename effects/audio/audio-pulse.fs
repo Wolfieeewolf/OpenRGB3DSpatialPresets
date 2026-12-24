@@ -194,7 +194,8 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     }
     energy = clamp(wave_mode == 0 ? energy : best, 0.0, 1.0);
 
-    float gradient     = clamp(dist / radius_basis, 0.0, 1.0);
+    /* The colours run outwards with the shell, and a little across the room. */
+    float gradient     = vfxLoop01(6.0 * dist / radius_basis + 0.30 * (l.x + l.y + l.z));
     float pulse_idx01  = (best_idx + 0.5) / 5.0;
     /* Pack: (energy, gradient, pulse_idx01) - host reads .z for color slot lookup. */
     out_color = vec4(energy, gradient, pulse_idx01, 1.0);

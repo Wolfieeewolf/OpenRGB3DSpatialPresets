@@ -25,15 +25,18 @@ void spatialMain(out vec4 out_color, in vec2 frag_coord) {
     if(density < 0.01) { out_color = vec4(0.0, 0.0, 0.0, 1.0); return; }
 
     vec2 uv = frag_coord / max(u_resolution, vec2(1.0));
-    vec2 p = uv * 2.0 - 1.0;
+    vec2 p = (uv * 2.0 - 1.0) * max(u_params[0], 0.25);
+    float detail = clamp(u_params[3], 0.0, 1.0);
     float t = u_time * 1.437;
     float thick = mix(0.0, 0.28, tweak); 
     if(thick < 1e-4) { out_color = vec4(0.0, 0.0, 0.0, 1.0); return; }
-    float radius = 0.25 + fract(t * 0.35 * dens_mul) * 0.85;
+    float out01 = fract(t * 0.35 * dens_mul + 0.35); /* part way out, so it shows at Speed 0 */
+    float radius = 0.25 + out01 * 0.85;
+    float ease = smoothstep(0.0, 0.15, out01) * (1.0 - smoothstep(0.75, 1.0, out01));
     float d = abs(length(p) - radius);
-    float ring = exp(-pow(d / max(thick, 0.01), 2.0) * 4.0);
+    float ring = exp(-pow(d / max(thick, 0.01), 2.0) * 4.0) * ease;
     float core = exp(-length(p) * length(p) * 6.0) * 0.15;
-    float pulse = 0.65 + 0.35 * sin(t * 6.28318 + length(p) * 8.0);
+    float pulse = 0.65 + 0.35 * sin(t * 2.0 - length(p) * mix(4.0, 26.0, detail));
     float sharp = ring * pulse;
     float softv = clamp(ring * pulse + core, 0.0, 1.0);
     float v = mix(sharp, softv, wash);

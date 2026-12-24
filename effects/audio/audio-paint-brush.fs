@@ -42,7 +42,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     float n_rib = clamp(u_params[9], 1.0, 4.0);
 
     vec3 p = (p01 - 0.5) * 2.0;
-    float half_w = max(0.014, thick * mix(0.55, 0.22, detail));
+    float half_w = max(0.06, thick * mix(0.90, 0.40, detail)); /* wide enough for LEDs that sit far apart */
     float best = 0.0;
     float best_h = 0.0;
     float audio = max(bass, max(mid, treble));
@@ -55,6 +55,8 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         float slot_on = 1.0 - step(n_rib, fr);
         float phase = fr * 1.57 + chaos * fr * 0.7;
         float best_seg = 0.0;
+        float best_u = 0.0;
+        vec3 from = vec3(0.0);
         for(int i = 0; i < 12; i++)
         {
             float u = float(i) / 11.0;
@@ -63,14 +65,22 @@ void volumeMain(out vec4 out_color, in vec3 p01)
                 sin(a * (1.0 + 0.35 * fr) + mid * 1.2) * amp,
                 sin(a * (1.3 + 0.2 * fr) + bass * 2.0 + phase) * amp * (0.55 + 0.35 * bass),
                 cos(a * (0.85 + 0.25 * fr) + treble * 1.5) * amp);
-            float d = length(p - c);
+            /* The ribbon runs straight from one point to the next. */
+            vec3 along = c - from;
+            float at = i == 0 ? 1.0 : clamp(dot(p - from, along) / max(dot(along, along), 1e-5), 0.0, 1.0);
+            float d = i == 0 ? length(p - c) : length(p - mix(from, c, at));
+            from = c;
             float glow = softband(d, half_w * (1.0 + 0.40 * treble));
-            best_seg = max(best_seg, glow);
+            if(glow > best_seg)
+            {
+                best_seg = glow;
+                best_u = i == 0 ? u : u - (1.0 - at) / 11.0;
+            }
         }
         float seg = best_seg * slot_on;
         best = max(best, seg);
         if(seg >= best - 1e-5)
-            best_h = fract(fr * 0.19 + hue_scroll + mid * 0.25);
+            best_h = vfxLoop01(2.0 * best_u + fr * 0.33 + 2.0 * hue_scroll); /* once round the ribbon */
     }
 
     float gain = 0.45 + 0.95 * audio;

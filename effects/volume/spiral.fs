@@ -10,7 +10,7 @@ user_colors: 6
 needs_frequency: false
 supports_strip_colormap: true
 supports_height_bands: true
-finish: spiral
+finish: hex
 pattern_key: pattern_type
 param: motion_clock
 param: spiral_freq
@@ -20,6 +20,7 @@ param: unit gap_size
 param: detail
 param: unit coil_amount
 param: unit height_coil_amount
+param: size
 # Source: Effekseer Magical Spiral pack (ideas only) - bright arm cores, funnel wind ribbons. Clean-room; no .efk code copied.
 # Source: OpenRGB Effects Plugin / WLED spiral looks (ideas only) - multi-arm spin readable on sparse LEDs.
 
@@ -76,7 +77,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     float lz = p01.z * 2.0 - 1.0;
     float angle = atan(lz, lx);
     float norm_radius = clamp(length(vec2(lx, lz)), 0.0, 1.4142135);
-    float r01 = clamp(norm_radius / 1.05, 0.0, 1.0);
+    float r01 = clamp(norm_radius / (1.05 * clamp(u_params[8], 0.4, 2.5)), 0.0, 1.0); /* Pattern size */
     float norm_twist = ly;
     float two_pi = 6.2831853;
     float detail_n = clamp(detail_e / 20.0, 0.0, 1.5);
@@ -200,6 +201,8 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         spiral_value *= 0.55 + 0.45 * (1.0 - gap_factor * 0.5);
     }
 
+    /* The colours run outwards and up; the middle of an arm is a step further on. */
+    float place = vfxLoop01(0.95 * r01 + 0.55 * ly + 0.40 * spiral_value - 0.55);
     float gloss01 = clamp(pow(clamp(spiral_value, 0.0, 1.0), 1.35) * 0.92, 0.0, 1.0);
-    out_color = vec4(clamp(spiral_value, 0.0, 1.0), gloss01, gloss01, 1.0);
+    out_color = vec4(clamp(spiral_value, 0.0, 1.0), place, gloss01, 1.0);
 }

@@ -5,7 +5,7 @@ category: Volume
 description: Stars, warp streaks, a black hole, tunnels and a plasma globe that fill the room
 resolution: 48
 instances: 40
-global: speed brightness frequency detail size scale fps color surface position strip bands count
+global: speed brightness frequency size scale fps color surface position strip bands count@mode:0,1,2,3,6,7,8,9
 pattern_label: Mode:
 pattern_key: mode
 pattern: Stars
@@ -21,7 +21,7 @@ pattern: Plasma Globe
 slider: star_size 8 140 48 unit pct | Feature size: | Star / streak / wall thickness
 slider: fill_amount 40 100 100 unit pct | Field of view: | Zoom of the virtual camera (100 = full room)
 slider: drift_amount 0 100 22 unit pct | Sway: | Camera / field drift amount
-slider: twinkle_speed 0 100 35 unit pct | Sparkle: | Twinkle / arc pulse rate
+slider: twinkle_speed 0 100 35 unit pct @mode:0,1,7,8,9 | Sparkle: | Twinkle / arc pulse rate
 param: motion_clock
 param: pattern
 param: gcount 16 48
@@ -156,7 +156,7 @@ void particleMain(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
         }
         along = soft;
         /* Far is cool, near is warm. */
-        hue = mix(0.95, 0.25, z01) + 0.20 * (sfRand(n, 25.0 + go) - 0.5) + 2.0 * s.scroll;
+        hue = mix(1.0, 0.0, z01) + 0.40 * (sfRand(n, 25.0 + go) - 0.5) + 2.0 * s.scroll;
         hot = max(glint, 0.55 * (1.0 - z01));
     }
     else if(s.mode == kWarp || s.mode == kHyper)
@@ -177,7 +177,7 @@ void particleMain(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
         along = soft * (1.2 + grow * close);
         soft *= mix(0.65, hyper ? 0.90 : 1.0, close);
         life = smoothstep(0.0, 0.18, close) * mix(0.45, 1.0, close) * (1.0 - smoothstep(0.90, 1.0, close));
-        hue = mix(0.15, 0.95, close) + 0.10 * sfRand(n, 34.0 + go) + 2.0 * s.scroll;
+        hue = 0.5 * close + 1.4 * sfRand(n, 34.0 + go) - 0.5 + 2.0 * s.scroll;
         hot = close * (hyper ? 0.85 : 0.50);
     }
     else
@@ -192,7 +192,7 @@ void particleMain(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
             /* The same points pressed onto the eight faces. */
             at *= 1.05 / (abs(at.x) + abs(at.y) + abs(at.z));
             at = vfxRotZ(at, tumble * 0.38);
-            hue = 0.5 + 0.5 * y + 0.35 * abs(y);
+            hue = 0.5 + 0.55 * y;
         }
         else
         {
@@ -255,7 +255,9 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         intensity = disc * beam * (0.25 + 0.50 * spiral * spiral + 0.35 * arms) + light_ring * 0.95;
         intensity = clamp(max(intensity * (1.0 - dark), jet), 0.0, 1.0);
         float heat = clamp(1.0 - (r - horizon) / max(rim - horizon, 0.2), 0.0, 1.0);
-        palette01 = vfxLoop01(0.12 + 0.83 * heat + 2.0 * s.scroll);
+        /* The disc cools outwards; the jets run through the colours along their length. */
+        float jet_part = smoothstep(0.10, 0.45, abs(led.z));
+        palette01 = vfxLoop01(mix(1.15 * heat - 0.08, 1.2 * abs(led.z) - 0.2, jet_part) + 2.0 * s.scroll);
         hotness = clamp(heat * 0.6 * disc + light_ring * 0.45, 0.0, 1.0);
     }
     else if(s.mode == kWorm)
@@ -298,7 +300,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         }
         arcs *= within;
         intensity = clamp(glass + shell * (0.12 + 0.6 * arcs) + arcs * 0.95 + core, 0.0, 1.0);
-        palette01 = vfxLoop01(0.30 + 0.35 * dist / s.span + 0.30 * arcs + 2.0 * s.scroll);
+        palette01 = vfxLoop01(1.0 - 0.80 * dist / s.span + 0.55 * way.y + 0.20 * arcs + 2.0 * s.scroll);
         hotness = clamp(arcs * 0.9 + core * 0.5, 0.0, 1.0);
     }
     else

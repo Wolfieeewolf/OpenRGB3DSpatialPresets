@@ -84,6 +84,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
       + 0.16 * tip
       + 0.10 * sin(rise * 2.4 + h * 8.0 + tongue * 3.0),
         0.0, 1.0);
+    heat01 = smoothstep(0.20, 0.72, heat01);
     float gloss01 = clamp(white_hot * 0.90 + tip * 0.30 + tongue * 0.20 + core * 0.30 * (1.0 - h), 0.0, 1.0);
 
     out_color = vec4(intensity, heat01, gloss01, 1.0);

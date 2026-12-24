@@ -116,7 +116,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         float pr       = length(drifted - vec3(0.5));
         float near_hull = vfxShell(pr - hull_r, max(shell_w * 2.4, 0.022));
         float pd       = length(p01 - drifted);
-        float glow_r   = mix(0.055, 0.028, detail) * size_m * (0.75 + 0.5 / tight);
+        float glow_r   = mix(0.12, 0.08, detail) * size_m * (0.75 + 0.5 / tight);
         float glow     = vfxCoreRim(pd, max(glow_r, 0.016)) * near_hull;
 
         float note_sel = rnd.x * max(note_count, 1.0);
@@ -148,7 +148,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     else if(note_count >= 0.5)
         hue01 = clamp(u_params[12], 0.0, 1.0);
 
-    float gradient = clamp(0.55 * (1.0 - radial_n) + 0.45 * intensity, 0.0, 1.0);
+    float gradient = vfxLoop01(0.9 * p01.y + 0.6 * (p01.x + p01.z) + 0.3 * intensity - 0.65);
     /* Output: (intensity, note_hue01, gradient) - host reads .y/.z for note sparkle coloring. */
     out_color = vec4(intensity, hue01, gradient, 1.0);
 }

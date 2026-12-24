@@ -21,14 +21,14 @@ option: Equal row
 option: Corners
 option: One per wall
 option: Custom
-slider: cone1_u 0 100 50 pct | Cone 1 U: | Horizontal / angle for cone 1 (Custom layout).
-slider: cone1_v 0 100 50 pct | Cone 1 V: | Depth / height for cone 1 (Custom layout).
-slider: cone2_u 0 100 25 pct | Cone 2 U:
-slider: cone2_v 0 100 50 pct | Cone 2 V:
-slider: cone3_u 0 100 50 pct | Cone 3 U:
-slider: cone3_v 0 100 50 pct | Cone 3 V:
-slider: cone4_u 0 100 75 pct | Cone 4 U:
-slider: cone4_v 0 100 50 pct | Cone 4 V:
+slider: cone1_u 0 100 50 pct @cone_spot_layout:5 | Cone 1 U: | Horizontal / angle for cone 1 (Custom layout).
+slider: cone1_v 0 100 50 pct @cone_spot_layout:5 | Cone 1 V: | Depth / height for cone 1 (Custom layout).
+slider: cone2_u 0 100 25 pct @cone_spot_layout:5 | Cone 2 U:
+slider: cone2_v 0 100 50 pct @cone_spot_layout:5 | Cone 2 V:
+slider: cone3_u 0 100 50 pct @cone_spot_layout:5 | Cone 3 U:
+slider: cone3_v 0 100 50 pct @cone_spot_layout:5 | Cone 3 V:
+slider: cone4_u 0 100 75 pct @cone_spot_layout:5 | Cone 4 U:
+slider: cone4_v 0 100 50 pct @cone_spot_layout:5 | Cone 4 V:
 slider: cone_spot_scale 5 500 101 | Cone scale: | Beam width. Lower = tighter, higher = wider wash.
 slider: cone_spot_hue01 0 1000 0 | Hue shift: | Static hue offset. Frequency scrolls hue on top.
 slider: cone_spot_motion 20 300 100 | Motion rate: | Multiplies Speed for aim sweep.
@@ -56,7 +56,7 @@ param: unit cone3_v
 param: unit cone4_u
 param: unit cone4_v
 colors: 3B0764 7E22CE A855F7 D8B4FE F3E8FF FAF5FF
-finish: hsv
+finish: hex
 
 # Effect
 float rcTri(float v)
@@ -251,7 +251,8 @@ vec3 evalCone(int i, int count, int mirror, int surface, int place,
     float dist = axial - hypotv;
     if(mirror == 0 && r.z < 0.0)
         dist = -1.0;
-    float h = fract(hue_static + (p01.x - 0.5) * 0.35 + float(i) / max(float(count), 1.0));
+    /* Each beam starts elsewhere on the colours and runs through them on its way out. */
+    float h = 2.0 * hue_static + 1.7 * length(p01 - apex) - 0.30 + float(i) / float(count);
     return vec3(dist, h, 1.0);
 }
 void volumeMain(out vec4 out_color, in vec3 p01)
@@ -290,10 +291,9 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     if(c3.z > 0.5 && c3.x > best.x) best = c3;
 
     float dist = clamp(best.x, -1.0, 1.0);
-    float sat = clamp(1.0 - dist, 0.0, 1.0);
     /* Softer falloff so sparse LEDs still catch the beam. */
     float val = clamp(pow(max(0.0, 1.0 + dist), 2.6), 0.0, 1.0);
     float halo = clamp(exp(-(dist * dist) / 0.18) * 0.28, 0.0, 0.35);
     val = clamp(val + halo, 0.0, 1.0);
-    out_color = vec4(sat, val, best.y, 1.0);
+    out_color = vec4(val, vfxLoop01(best.y), clamp(2.0 * dist, 0.0, 1.0), 1.0);
 }

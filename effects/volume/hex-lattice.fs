@@ -76,6 +76,6 @@ void volumeMain(out vec4 out_color, in vec3 p01)
 
     float v = clamp(0.85 * edge + cell_fill, 0.0, 1.0);
 
-    float h01 = vfxLoop01(id.x * 0.045 + id.y * 0.030 + (hcell - 0.5) * 0.34 * (1.0 - edge) + (p01.y - 0.5) * 0.10 + 2.0 * hue_t);
+    float h01 = vfxLoop01(id.x * 0.17 + id.y * 0.11 + (hcell - 0.5) * 0.50 * (1.0 - edge) + p01.y * 0.35 - 0.40 + 2.0 * hue_t);
     out_color = vec4(v, h01, clamp(pow(clamp(v, 0.0, 1.0), 1.35) * 0.92, 0.0, 1.0), 1.0);
 }

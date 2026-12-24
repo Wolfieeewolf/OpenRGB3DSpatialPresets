@@ -109,7 +109,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     {
         /* One ring runs out through the walls with a glow fading behind it; it eases in and out,
            so the next one starts without a flash. */
-        float expand = fract(time_sec * 0.28 + phase_offset);
+        float expand = fract(time_sec * 0.28 + phase_offset + 0.35); /* part way out, so it shows at Speed 0 */
         float center = hole_r + expand * usable * 1.25;
         float ring = softBand(d - center, half_w);
         float behind = center - d;
@@ -118,7 +118,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         intensity = max(ring, tail) * ease * height_mul;
         intensity *= smoothstep(hole_r - 0.04, hole_r + 0.02, d);
         intensity *= amp;
-        color_drv = fract(clamp((d - hole_r) / usable, 0.0, 1.0) * 0.85 + hue_scroll);
+        color_drv = vfxLoop01(clamp((d - hole_r) / usable, 0.0, 1.0) + 2.0 * hue_scroll);
     }
 
     intensity = clamp(intensity, 0.0, 1.0);

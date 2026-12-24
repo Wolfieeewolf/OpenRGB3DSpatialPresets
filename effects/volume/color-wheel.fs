@@ -4,7 +4,7 @@ class: ColorWheel
 category: Volume
 description: Soft spinning hue on the selected plane for sparse LED rooms (denser atlas + vfx soft edges)
 resolution: 48
-global: speed brightness frequency detail size scale fps color surface position plane
+global: speed brightness frequency size@hue_geometry_mode:1,2 scale fps color surface position plane
 rainbow: true
 combo: direction | Direction:
 option: Clockwise

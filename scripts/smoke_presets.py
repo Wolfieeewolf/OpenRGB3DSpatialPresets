@@ -113,11 +113,25 @@ def check_setting_keys(header: dict[str, list[str]], path: Path, issues: list[st
             seen.add(key)
 
 
+def check_shown_when(header: dict[str, list[str]], path: Path, issues: list[str]) -> None:
+    """`@chooser:0,2` on a slider / combo / global name: the chooser must exist, the entries must be numbers."""
+    choosers = {v.split("|")[0].split()[0] for v in header.get("combo", []) if v.split("|")[0].split()}
+    choosers |= set(header.get("pattern_key", []))
+    for kind in ("slider", "combo", "global"):
+        for value in header.get(kind, []):
+            for word in value.split("|")[0].split():
+                if "@" not in word:
+                    continue
+                m = re.fullmatch(r"\w*@(\w+):\d+(,\d+)*", word)
+                if not m:
+                    issues.append(f"{path}: '{word}' should read @chooser:0,2")
+                elif m.group(1) not in choosers:
+                    issues.append(f"{path}: '{word}' names no combo or pattern_key")
+
+
 FINISH_VALUES = {
     "depth",
     "hex",
-    "hsv",
-    "spiral",
     "atlas",
     "surface",
     "rgb",
@@ -207,6 +221,7 @@ def check_volume_fs(path: Path, issues: list[str]) -> None:
             if f not in FINISH_VALUES:
                 issues.append(f"{path}: unknown finish: {f}")
     check_setting_keys(header, path, issues)
+    check_shown_when(header, path, issues)
     body = resolve_shader_body(path, header, body)
     if "volumeMain" not in body:
         issues.append(f"{path}: body missing volumeMain")
@@ -250,10 +265,16 @@ GLSL_START = """#version 430 core
 #define TEXTURE(slot) layout(binding = slot) uniform
 """
 
+GLSL_INCLUDE = re.compile(r'^#include "([^"]+)"$', re.M)
+
 
 def plugin_glsl(plugin: Path, name: str) -> str:
-    """One of the shader files the plugin puts round an effect body."""
-    return (plugin / "resources" / "shaders" / "effects" / name).read_text(encoding="utf-8")
+    """One of the shader files the plugin puts round an effect body, with what it includes."""
+    folder = plugin / "resources" / "shaders"
+    path = folder / "effects" / name
+    if not path.is_file():
+        path = folder / name
+    return GLSL_INCLUDE.sub(lambda m: plugin_glsl(plugin, m.group(1)), path.read_text(encoding="utf-8"))
 
 
 def wrapped(plugin: Path, body: str, last: str) -> list[str]:

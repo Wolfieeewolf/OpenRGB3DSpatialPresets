@@ -16,7 +16,7 @@ option: Lava | Dark crust with glowing cracks, flowing slowly.
 option: Embers | Glowing coals on the floor and sparks that rise.
 option: Ocean | Slow swell with light dancing on it.
 option: Steam | Soft puffs that rise and thin out.
-combo: motion | Motion:
+combo: motion 0 @style:0 | Motion:
 option: Soft field
 option: Waterfall
 option: Rain
@@ -32,6 +32,7 @@ param: sa_sigma
 param: sa_freq
 param: motion_clock
 param: sa_feature
+param: own_colors
 colors: 0C4A6E 0369A1 38BDF8 7DD3FC FEF08A FFFBEB
 finish: surface
 # Effect
@@ -207,9 +208,13 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     Surface s = Surface(clamp(p01.y, 0.0, 1.0), wall / sum, ceil_ / sum);
     if(style > 0)
     {
-        /* A preset makes its own colours. */
+        /* A preset has its own colours; with Custom or Rainbow it moves the same way in yours. */
         int which = min(style, 7) - 1;
-        out_color = vec4(saColour(which, saMaterial(which, s, p01, size, t)) * layer, 1.0);
+        Matter m = saMaterial(which, s, p01, size, t);
+        if(u_params[8] < 0.5)
+            out_color = vec4(saColour(which, m) * layer, 1.0);
+        else
+            out_color = vec4(layer * clamp(m.light, 0.0, 1.0), smoothstep(0.05, 0.75, m.place), m.hot, 1.0);
         return;
     }
     float m = saMotion(motion, s, p01, size, t);

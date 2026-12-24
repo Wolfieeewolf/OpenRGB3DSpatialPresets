@@ -18,11 +18,11 @@ pattern: Fireworks
 slider: pf_size 0 140 78 unit pct | Particle size: | Core size of each particle (0 = off)
 slider: pf_thickness 0 140 110 unit pct | Softness: | Halo / streak width (0 = sharpest)
 slider: pf_motion 10 250 75 unit | Motion: | Drift / fall / orbit speed scale
-slider: pf_noise 0 150 35 unit pct | Noise: | Path wobble and scatter (0 = off)
+slider: pf_noise 0 150 35 unit pct @pf_mode:0,1,2,4,5 | Noise: | Path wobble and scatter (0 = off)
 slider: pf_fill 0 160 100 unit pct | Fill: | How far particles spread (0 = clustered centre)
-slider: twinkle 0 100 35 unit pct | Twinkle: | Sparkle / flicker amount (0 = off)
+slider: twinkle 0 100 35 unit pct @pf_mode:0,1,3,4,5,6 | Twinkle: | Sparkle / flicker amount (0 = off)
 slider: glow 0 100 45 unit pct | Glow: | Extra soft halo around particles (0 = off)
-slider: stretch 0 100 50 unit pct | Stretch: | Streak / rain / ember length (0 = round)
+slider: stretch 0 100 50 unit pct @pf_mode:0,2,4,5,6 | Stretch: | Streak / rain / ember length (0 = round)
 param: motion_clock
 param: pattern
 param: gcount 8 48
@@ -126,7 +126,7 @@ void particleMain(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
             soft *= 0.85;
             shape = kDrop;
             stretch = mix(0.40, 1.0, stretch);
-            hue = 0.30 + 0.30 * pfRand(n, 8.0) + 0.12 * sin(scroll * 3.14159265);
+            hue = pfRand(n, 8.0 + go) + scroll;
             if(fall > 1.0)
             {
                 /* It lands: a ring runs out over the floor. */
@@ -135,7 +135,6 @@ void particleMain(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
                 shape = kSplash;
                 stretch = 0.05 + 0.16 * sqrt(out01);
                 life = 0.75 * smoothstep(0.0, 0.25, out01) * (1.0 - smoothstep(0.25, 1.0, out01));
-                hue += 0.30;
             }
         }
         else
@@ -147,7 +146,7 @@ void particleMain(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
             life = smoothstep(0.0, 0.10, ph) * (1.0 - smoothstep(0.90, 1.0, ph));
             soft *= 1.15;
             shape = kFlake;
-            hue = 0.62 + 0.36 * pfRand(n, 41.0) - 0.15 * (0.5 - 0.5 * cos(scroll * 3.14159265));
+            hue = pfRand(n, 41.0 + go) + scroll;
         }
     }
     else if(mode == 2)
@@ -166,7 +165,7 @@ void particleMain(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
         life = smoothstep(0.0, 0.08, ph) * pow(1.0 - ph, 0.8);
         life *= 0.86 + 0.14 * sin(clock * 2.6 + n * 3.1);
         soft *= mix(1.15, 0.70, ph);
-        hue = 0.98 - 0.42 * ph + 0.10 * sin(scroll * 3.14159265);
+        hue = 1.0 - 1.25 * ph + 0.35 * (pfRand(n, 42.0 + go) - 0.5) + scroll;
         shape = kStreak;
         stretch = mix(0.35, 1.0, stretch) * (1.0 - 0.6 * ph);
     }
@@ -199,7 +198,7 @@ void particleMain(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
         soft *= mix(1.15, 0.85, ring);
         shape = kStreak;
         stretch = mix(0.25, 0.95, stretch);
-        hue = 0.95 - 0.80 * ring + scroll;
+        hue = 1.0 - 1.15 * ring + scroll;
     }
     else
     {
@@ -222,7 +221,7 @@ void particleMain(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
             at = vec3(open_at.x, mix(0.0, open_at.y, 1.0 - (1.0 - climb) * (1.0 - climb)), open_at.z);
             life = 0.55 * smoothstep(0.0, 0.15, climb) * (1.0 - smoothstep(0.80, 1.0, climb));
             soft *= 0.75;
-            hue = 0.95;
+            hue = 1.0 + scroll;
         }
         else
         {
@@ -238,7 +237,7 @@ void particleMain(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
             life *= 1.0 - twinkle * 0.35 * s * (0.5 + 0.5 * sin(clock * 3.0 + n * 2.4));
             soft *= mix(1.35, 0.85, s);
             stretch = mix(0.45, 1.0, stretch) * (1.0 - 0.5 * s);
-            hue = mix(0.98, shell_hue + scroll, smoothstep(0.0, 0.25, s));
+            hue = mix(1.0, shell_hue + 0.70 * pfRand(n, 39.0 + go) + 0.30 * s, smoothstep(0.0, 0.25, s)) + scroll;
         }
     }
     if(twinkle > 0.01 && mode != 2 && mode != 6)

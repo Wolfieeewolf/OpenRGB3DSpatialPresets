@@ -3,7 +3,7 @@ name: Shell Pattern
 class: ShellPattern
 category: Volume
 description: Soft shell, bars, and bursts that stay lit on sparse LED rooms (denser atlas + vfx soft edges)
-global: speed brightness frequency detail size scale fps color surface position strip bands thickness edge
+global: speed brightness frequency detail@shellpattern_display_mode:4,5,6,7,8,9 size@shellpattern_display_mode:2,5,6,7,8,9 scale fps color surface position strip bands thickness@shellpattern_display_mode:0,2,3,4,5,6,7,8,9 edge
 resolution: 48
 pattern_source: kernels
 pattern_label: Pattern:
@@ -19,7 +19,7 @@ option: Droplets (falling)
 option: Fireworks (bursts)
 option: Explosion (blast + sparks)
 option: Rain (streaks)
-slider: shellpattern_wave_amplitude 20 200 85 unit pct | Shell amplitude: | Wave / fill strength. Global Size scales feature size.
+slider: shellpattern_wave_amplitude 20 200 85 unit pct @shellpattern_display_mode:0,2,4,5,6,7,8,9 | Shell amplitude: | Wave / fill strength. Global Size scales feature size.
 param: combo shellpattern_display_mode
 param: shell_amp
 param: motion_clock
@@ -387,5 +387,5 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         intensity = evalRain(l, k, amp, clock, sigma, detail, size_m, freq_n);
 
     float gloss01 = clamp(pow(clamp(intensity, 0.0, 1.0), 1.35) * 0.92, 0.0, 1.0);
-    out_color = vec4(clamp(intensity, 0.0, 1.0), clamp((k + 1.0) * 0.5, 0.0, 1.0), gloss01, 1.0);
+    out_color = vec4(clamp(intensity, 0.0, 1.0), vfxLoop01(0.5 + 0.5 * k + 0.45 * (l.x + l.z)), gloss01, 1.0);
 }

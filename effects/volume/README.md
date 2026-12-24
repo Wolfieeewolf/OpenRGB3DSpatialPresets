@@ -15,7 +15,7 @@ Soft 3-D field effects. Each `.fs` file implements `volumeMain(out vec4 out_colo
 - `out_color.r` = intensity (brightness gate)
 - `out_color.g` = gradient / palette driver (meaning varies by `finish:`)
 - `out_color.b` = gloss / highlight driver for **Style: Rich** (Flat ignores it and stays colour × intensity)
-- `finish:` selects the host coloring pipeline (`hex`, `atlas`, `hsv`, `depth`, `surface`, `spiral`, `rgb`, `audio`)
+- `finish:` selects the host coloring pipeline (`hex`, `atlas`, `depth`, `surface`, `rgb`, `audio`)
 
 ## Colors (Source × Style)
 
@@ -28,4 +28,4 @@ Effect Colors panel:
 
 Default for volume looks is **Look + Rich**. Flat and Rainbow Basic remain one click away. Hue/Sat tint Look and Custom; Reset to Look restores authored stops.
 
-Globals (Speed / Size / Scale / Detail / Thickness / …) plus each look’s `slider:` / `param:` cover tweaks. Add a look slider when globals cannot express a distinct knob.
+Globals (Speed / Size / Scale / Detail / Thickness / …) plus each look’s `slider:` / `param:` cover tweaks. Add a look slider when globals cannot express a distinct knob. A knob only some modes use gets `@mode_key:0,2` (entries counted from 0) before the first `|` of its `slider:` line, after the start value of its `combo:` or behind its `global:` name (`path@mode:0,1`): it then shows only in those modes. The smoke test checks these.

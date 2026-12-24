@@ -24,11 +24,14 @@ void spatialMain(out vec4 out_color, in vec2 frag_coord) {
 
     if(density < 0.01) { out_color = vec4(0.0, 0.0, 0.0, 1.0); return; }
 
-    vec2 uv = frag_coord / max(u_resolution, vec2(1.0));
+    /* Size zooms about the middle, Detail lays finer ripples over it. */
+    float detail = clamp(u_params[3], 0.0, 1.0);
+    vec2 uv = (frag_coord / max(u_resolution, vec2(1.0)) - 0.5) * max(u_params[0], 0.25) + 0.5;
     float t = u_time * 0.9145;
     float d = tweak;
     float n = 0.5 + 0.5 * sin((uv.x * 8.0 * dens_mul + t) * (1.0 + d))
                     * sin((uv.y * 6.0 * dens_mul - t * 0.7) * (1.0 + d * 0.5));
+    n += 0.25 * detail * sin(uv.x * 21.0 - t * 1.3) * sin(uv.y * 17.0 + t);
     n = pow(clamp(n, 0.0, 1.0), mix(1.4, 0.6, u_params[1] - 0.35));
     float hue = u_params[2];
     vec3 col = vfxHsv2rgb(vec3(hue, 0.85, 1.0));

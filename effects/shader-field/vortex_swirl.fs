@@ -33,7 +33,7 @@ void spatialMain(out vec4 out_color, in vec2 frag_coord)
     vec2 p = (uv - 0.5) * (2.0 * zoom);
     float r = length(p);
     float a = atan(p.y, p.x);
-    float arms = 2.0 + floor(mix(2.0, 6.0, tweak) * detail + 0.5);
+    float arms = 1.0 + floor(6.0 * tweak + 0.5);
     float spiral = sin(a * arms + r * (6.0 + 8.0 * detail) - u_time * 4.18);
     float v = pow(clamp(0.5 + 0.5 * spiral, 0.0, 1.0), mix(2.0, 0.85, contrast / 2.5));
     v *= exp(-r * 0.32);
