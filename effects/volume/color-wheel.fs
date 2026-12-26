@@ -2,82 +2,96 @@
 name: Color Wheel
 class: ColorWheel
 category: Volume
-description: Soft spinning hue on the selected plane for sparse LED rooms (denser atlas + vfx soft edges)
+description: All your colours turn round the room - a wheel, bands, rings, slices, a corkscrew or a ball of colour with you inside
 resolution: 48
-global: speed brightness frequency size@hue_geometry_mode:1,2 fps color surface plane
+speed: 40
+global: speed brightness frequency size@hue_geometry_mode:1,2,4 fps color surface bands plane@hue_geometry_mode:0,1,2,3,4
 rainbow: true
 combo: direction | Direction:
 option: Clockwise
 option: Counter-clockwise
-combo: hue_geometry_mode | Hue geometry:
-option: Radial (classic)
-option: Shear (bands)
-option: Rings (concentric)
-option: Pie slices
-slider: hue_repeats 1 100 1 | Hue repeats: | Rainbow cycles across the plane
+combo: hue_geometry_mode | Shape:
+option: Wheel | The colours lie round you and turn.
+option: Bands | Straight bands of colour that cross the room and turn.
+option: Rings | Rings of colour run out from the middle.
+option: Slices | A pie of plain colours that turns.
+option: Corkscrew | The wheel winds up through the room like a spiral staircase.
+option: Ball | Colours all round you, above and below too, that tumble slowly.
+slider: hue_repeats 1 12 1 | Repeats: | How many times the colours go round
+slider: aim 0 100 50 unit pct | Near your lights: | How much the middle moves to the middle of your lights (0 = the middle of the room)
+slider: room_light 0 100 65 unit pct | Room light: | How bright it is outside the beam that goes round (100 = the same everywhere)
 param: motion_clock
 param: sign direction
 param: raw hue_repeats
 param: plane
 param: combo hue_geometry_mode
-param: freq_spin
-param: size_floor
+param: freq_n
+param: size_star
+param: unit aim
+param: unit room_light
 colors: FF006E FB5607 FFC300 8338EC 3A86FF
 finish: atlas
 
 # Effect
+const float kTurn = 6.2831853;
+
 void volumeMain(out vec4 out_color, in vec3 p01)
 {
-    /* Continuous motion_clock - no progress wrap flash. */
-    float progress = u_params[0] * 0.22;
     float dir = u_params[1];
-    float wrap = clamp(u_params[2], 0.1, 100.0);
-    int pl = int(u_params[3] + 0.5);
-    int geom = int(u_params[4] + 0.5);
-    float freq_spin = u_params[5];
-    float size_scale = max(u_params[6], 0.2);
+    float t = u_params[0] * mix(0.16, 0.34, clamp(u_params[5], 0.0, 1.0)) * dir;
+    float many = floor(clamp(u_params[2], 1.0, 12.0) + 0.5);
+    int plane = int(u_params[3] + 0.5);
+    int shape = int(clamp(u_params[4], 0.0, 5.0) + 0.5);
+    float size = clamp(u_params[6], 0.35, 2.5);
+    vec3 middle = vec3(0.5);
+    if(u_light_count > 0) middle = mix(middle, 0.5 * (u_lights_low.xyz + u_lights_high.xyz), clamp(u_params[7], 0.0, 1.0));
+    vec3 q = (p01 - middle) * u_shape.xyz;
+    vec2 on = q.xz;
+    float up = q.y;
+    if(plane == 1) { on = q.xy; up = q.z; }
+    else if(plane == 2) { on = q.zy; up = q.x; }
 
-    float lx = (p01.x * 2.0 - 1.0) / size_scale;
-    float ly = (p01.y * 2.0 - 1.0) / size_scale;
-    float lz = (p01.z * 2.0 - 1.0) / size_scale;
-
-    float u = lx;
-    float v = lz;
-    if(pl == 1) { u = lx; v = ly; }
-    else if(pl == 2) { u = lz; v = ly; }
-
-    float angle = 0.0;
-    if(geom == 1)
+    float around = atan(on.y, on.x + 1e-6) / kTurn;
+    float hue = around * many - t;
+    float beam = around - 1.7 * t;
+    if(shape == 1)
     {
-        float spin = progress * 6.2831855 * dir + freq_spin;
-        float cu = cos(spin);
-        float su = sin(spin);
-        angle = (u * cu + v * su) * 3.14159265 * wrap;
+        float a = 0.35 * t * kTurn;
+        float along = dot(on, vec2(cos(a), sin(a)));
+        hue = along * many * 1.2 / size - t;
+        beam = along * 0.8 - 1.4 * t;
     }
-    else if(geom == 2)
+    else if(shape == 2)
     {
-        float rad = length(vec2(u, v));
-        angle = rad * 6.2831855 * wrap - progress * 6.2831855 * dir - freq_spin;
+        float out_ = length(on);
+        hue = out_ * many * 1.3 / size - 1.2 * t;
+        beam = out_ * 0.9 - 1.7 * t;
     }
-    else if(geom == 3)
+    else if(shape == 3)
     {
-        float slices = max(2.0, floor(wrap * 6.0 + 0.5));
-        float a = atan(v, u);
-        float spin = progress * 6.2831855 * dir + freq_spin;
-        a = a - spin;
-        float sector = floor((a / 6.2831855 + 1.0) * slices);
-        angle = (sector + 0.5) / slices * 6.2831855;
+        float slices = max(many, 1.0) * 6.0;
+        float s = (around - 0.6 * t) * slices;
+        float in_ = fract(s);
+        /* A soft edge, as wide as a light is from the next, so that no light jumps when a slice goes by. */
+        float soft = clamp(0.6 * u_light_gap * slices / (kTurn * max(length(on), 0.1)), 0.10, 0.40);
+        hue = (floor(s) + smoothstep(1.0 - soft, 1.0, in_)) / 6.0;
     }
-    else
+    else if(shape == 4)
     {
-        angle = atan(v, u) * wrap;
+        hue = around * many + up * 1.6 / size - 1.3 * t;
+        beam = around + up * 1.6 / size - 1.9 * t;
     }
-
-    float hue_turns = angle / 6.2831855 + freq_spin * 0.02;
-    if(geom != 2)
-        hue_turns += progress * dir;
-    float ang = hue_turns * 6.2831855;
-    /* finish: atlas — xy encode hue via atan2; z must stay 0 so value = 1 (not gloss).
-       Packing gloss into .b carved a dark/blue seam in the wheel. */
-    out_color = vec4(cos(ang) * 0.5 + 0.5, sin(ang) * 0.5 + 0.5, 0.0, 1.0);
+    else if(shape == 5)
+    {
+        vec3 way = vfxRotX(vfxRotY(normalize(q + vec3(1e-4)), 0.8 * t * kTurn), 0.37 * t * kTurn);
+        hue = (0.5 * way.x + 0.35 * way.y * way.z + 0.25 * way.y) * many - 0.7 * t;
+        beam = 0.5 * way.z - 0.9 * t;
+    }
+    /* A broad beam goes round with the colours, so that it moves even in one colour. */
+    float shine = 0.5 + 0.5 * cos(kTurn * beam);
+    vec3 to_wall = min(p01, 1.0 - p01) * u_shape.xyz;
+    float wall = max(exp(-9.0 * min(to_wall.x, min(to_wall.y, to_wall.z))), vfxLightsNear(p01));
+    float light = mix(0.30, 1.0, wall) * mix(shine * shine, 1.0, clamp(u_params[8], 0.0, 1.0));
+    /* The place on the wheel as a direction, so that the start and the end meet. */
+    out_color = vec4(cos(hue * kTurn) * 0.5 + 0.5, sin(hue * kTurn) * 0.5 + 0.5, max(light, 0.004), 1.0);
 }
