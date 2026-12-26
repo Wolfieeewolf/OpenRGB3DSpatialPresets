@@ -52,6 +52,8 @@ KNOWN_HEADER_KEYS = {
     "shader",
     "media_layout",
     "instances",
+    "speed",
+    "particles",
 }
 
 LEGACY_GLSL = re.compile(
@@ -75,7 +77,7 @@ RESERVED_ID = re.compile(
 # one makes the two settings overwrite each other.
 RESERVED_SETTING_KEYS = {
     "speed", "brightness", "frequency", "detail", "size", "scale_value", "scale_inverted",
-    "effect_bounds_mode", "intensity", "sharpness", "smoothing", "sampling_resolution",
+    "effect_bounds", "intensity", "sharpness", "smoothing", "sampling_resolution",
     "axis_scale_x", "axis_scale_y", "axis_scale_z", "rotation_yaw", "rotation_pitch",
     "rotation_roll", "shear_xy", "shear_xz", "shear_yz", "volume_shape", "colors", "fps",
     "path_axis", "band_thickness", "edge_fade", "instance_count", "plane", "surface_mask",
@@ -128,6 +130,7 @@ FINISH_VALUES = {
     "surface",
     "rgb",
     "audio",
+    "light",
 }
 
 # FolderVolume categories under effects/.
@@ -271,13 +274,13 @@ def plugin_glsl(plugin: Path, name: str) -> str:
     return GLSL_INCLUDE.sub(lambda m: plugin_glsl(plugin, m.group(1)), path.read_text(encoding="utf-8"))
 
 
-def wrapped(plugin: Path, body: str, last: str) -> list[str]:
+def wrapped(plugin: Path, body: str, last: str, swarm: bool) -> list[str]:
     """The shaders the plugin makes of a body: see GpuField::SetBody."""
     start = "".join(plugin_glsl(plugin, n) for n in ("points.glsl", "field.glsl", "vfx.glsl")) + body + "\n"
     if "particleMain(" not in body:
         return [GLSL_START + start + plugin_glsl(plugin, last)]
     return [
-        GLSL_START + "#define PARTICLES\n" + start + plugin_glsl(plugin, last),
+        GLSL_START + "#define PARTICLES\n" + ("#define SWARM 3\n" if swarm else "") + start + plugin_glsl(plugin, last),
         GLSL_START + start + plugin_glsl(plugin, "particles.glsl"),
     ]
 
@@ -305,7 +308,7 @@ def compile_glsl(issues: list[str], qsb: str, plugin: Path) -> None:
             header, body, _ = split_fs_header_body(path.read_text(encoding="utf-8"))
             body = resolve_shader_body(path, header, body)
             found = []
-            for part, frag in enumerate(wrapped(plugin, body, last)):
+            for part, frag in enumerate(wrapped(plugin, body, last, "particles" in header)):
                 source = Path(folder) / f"{number}-{part}.frag"
                 source.write_text(frag, encoding="utf-8")
                 run = subprocess.run(

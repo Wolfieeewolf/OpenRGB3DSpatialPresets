@@ -2,298 +2,240 @@
 name: Rotating Cone Spotlights
 class: RotatingConeSpotlights
 category: Volume
-description: Soft searchlight cones on floor, ceiling, walls, or center (denser atlas + vfx soft edges)
-instances: 1
-global: speed brightness frequency size fps color surface bands count
+description: A stage light show in your room - moving heads that dance together, lasers, a curtain of beams and a mirror ball
 resolution: 48
-combo: cone_spot_surface | Aim:
-option: Center | Spatial Anchor occupancy mid-plane.
-option: Ceiling | Room ceiling in occupancy XZ.
-option: Floor | Room floor in occupancy XZ.
-option: Walls | Room walls. Layout One per wall uses this surface.
-combo: cone_spot_mirror | Mirrored cone:
-option: Off | One searchlight beam per spotlight.
-option: On | Also emit the opposite cone through the same apex.
-combo: cone_spot_layout | Layout:
-option: Auto (by count)
-option: All center
-option: Equal row
-option: Corners
-option: One per wall
-option: Custom
-slider: cone1_u 0 100 50 pct @cone_spot_layout:5 | Cone 1 U: | Horizontal / angle for cone 1 (Custom layout).
-slider: cone1_v 0 100 50 pct @cone_spot_layout:5 | Cone 1 V: | Depth / height for cone 1 (Custom layout).
-slider: cone2_u 0 100 25 pct @cone_spot_layout:5 | Cone 2 U:
-slider: cone2_v 0 100 50 pct @cone_spot_layout:5 | Cone 2 V:
-slider: cone3_u 0 100 50 pct @cone_spot_layout:5 | Cone 3 U:
-slider: cone3_v 0 100 50 pct @cone_spot_layout:5 | Cone 3 V:
-slider: cone4_u 0 100 75 pct @cone_spot_layout:5 | Cone 4 U:
-slider: cone4_v 0 100 50 pct @cone_spot_layout:5 | Cone 4 V:
-slider: cone_spot_scale 5 500 101 | Cone scale: | Beam width. Lower = tighter, higher = wider wash.
-slider: cone_spot_hue01 0 1000 0 | Hue shift: | Static hue offset. Frequency scrolls hue on top.
-slider: cone_spot_motion 20 300 100 | Motion rate: | Multiplies Speed for aim sweep.
-slider: cone_spot_wander 15 200 100 | Path: | How much the aim tumbles.
-param: cone_clock
-param: cone_scale
-param: milli cone_spot_hue01
-param: gcount 1 4
-param: combo cone_spot_mirror
+instances: 8
+speed: 40
+global: speed brightness frequency size fps color surface bands count@show_mode:0,1,2
+pattern_label: Show:
+pattern_key: show_mode
+pattern: Moving heads | Spotlights that sweep, cross and circle together, and change their dance every few seconds.
+pattern: Lasers | Thin beams that open like a fan and close into a tunnel.
+pattern: Light curtain | Beams that stand along your walls, with waves of light running round them.
+pattern: Mirror ball | Hundreds of spots of light that drift over your walls.
+combo: cone_spot_surface 0 @show_mode:0 | Lamps hang:
+option: Ceiling
+option: Floor
+option: Ceiling and floor
+option: In a row in front
+slider: cone_spot_scale 5 500 100 | Beam width: | How wide the beams and spots are
+slider: aim 0 100 50 unit pct @show_mode:0,1,2 | Near your lights: | How many beams go for your lights (0 = none on purpose)
+slider: cone_spot_wander 15 200 100 @show_mode:0,1,2 | Swing: | How far the beams swing
+slider: haze 0 100 45 unit pct | Haze: | How much of the beams you see in the air (0 = only where they hit)
+slider: room_light 0 100 55 unit pct | Room light: | How strongly the show lights the rest of your walls and things
+param: motion_clock
+param: gcount 3 16
+param: size_star
+param: freq_n
+param: pattern
 param: combo cone_spot_surface
+param: unit cone_spot_scale
+param: unit aim
 param: unit cone_spot_wander
-param: room_ymin
-param: room_ymax
-param: room_xmin
-param: room_xmax
-param: room_zmin
-param: room_zmax
-param: combo cone_spot_layout
-param: unit cone1_u
-param: unit cone1_v
-param: unit cone2_u
-param: unit cone2_v
-param: unit cone3_u
-param: unit cone3_v
-param: unit cone4_u
-param: unit cone4_v
-colors: 3B0764 7E22CE A855F7 D8B4FE F3E8FF FAF5FF
-finish: hex
+param: unit haze
+param: unit room_light
+colors: 2E1AFF 00B7FF FF2BD6 FF7A1A FFE08A
+finish: light
 
 # Effect
-float rcTri(float v)
+/* particleMain works out each lamp once a frame. Places are q = (p01 - 0.5) * u_shape.xyz.
+   a = lamp, how wide it starts   b = the way it shines, how much wider per length   c = power, colour */
+const float kTurn = 6.2831853;
+
+int scShow() { return int(clamp(u_params[4], 0.0, 3.0) + 0.5); }
+float scTime() { return u_params[0] * mix(1.3, 2.6, clamp(u_params[3], 0.0, 1.0)); }
+int scCount() { return int(clamp(u_params[1], 3.0, 16.0) + 0.5) * (scShow() == 0 ? 1 : 2); }
+float scWide() { return clamp(u_params[6], 0.05, 5.0); }
+float scRand(float i, float salt) { return vfxHash21(vec2(i, salt)); }
+
+/* A light of the user's, and then the next one, without a jump. */
+vec3 scLight(float lamp, float t)
 {
-    v = fract(v);
-    return (v < 0.5) ? (v * 2.0) : (2.0 - v * 2.0);
+    float s = t * 0.30 + 0.37 * lamp;
+    float j = floor(s);
+    vec3 now = vfxLightPlace(scRand(j + 31.0 * lamp, 5.0));
+    vec3 next = vfxLightPlace(scRand(j + 1.0 + 31.0 * lamp, 5.0));
+    return mix(now, next, smoothstep(0.35, 1.0, s - j));
 }
-vec3 rcRotate(vec3 p, vec3 axis, float angle)
+
+/* What the heads do in one part of the show: a place in the room (0..1) that lamp i shines at. */
+vec3 scFigure(int figure, float turn01, float t, float swing)
 {
-    float len = length(axis);
-    if(len < 1e-5)
-        return p;
-    vec3 u = axis / len;
-    float c = cos(angle);
-    float s = sin(angle);
-    return p * c + cross(u, p) * s + u * dot(u, p) * (1.0 - c);
+    float turn = turn01 * kTurn;
+    vec2 out_ = vec2(cos(turn), sin(turn));
+    if(figure == 0) /* the fan opens and closes */
+        return vec3(0.5 + out_ * (0.15 + 0.45 * swing * (0.5 - 0.5 * cos(t * 1.3))), 0.0).xzy;
+    if(figure == 1) /* a wave runs round */
+        return vec3(0.5 + out_.x * 0.5, 0.5 - 0.55 * swing * sin(t * 1.6 - turn), 0.5 + out_.y * 0.5);
+    if(figure == 2) /* all on one spot that wanders */
+        return vec3(0.5 + 0.5 * sin(t * 0.7), 0.45 + 0.35 * sin(t * 0.9 + 1.0), 0.5 + 0.5 * cos(t * 0.53)) + 0.06 * vec3(out_.x, 0.0, out_.y);
+    if(figure == 3) /* every lamp draws circles */
+        return vec3(0.5 - out_.x * 0.25 + 0.38 * swing * cos(t * 1.4 + turn), 0.15, 0.5 - out_.y * 0.25 + 0.38 * swing * sin(t * 1.4 + turn));
+    /* the beams cross in the middle and turn */
+    float spin = turn + 3.14159265 + 0.9 * swing * sin(t * 0.8);
+    return vec3(0.5 + 0.5 * cos(spin), 0.35, 0.5 + 0.5 * sin(spin));
 }
-int mapSurface(int combo)
+
+void particleMain(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
 {
-    if(combo == 1) return 2;
-    if(combo == 2) return 3;
-    if(combo == 3) return 4;
-    return 0;
-}
-void conePlaceApex(int place, int count, int surface, int i, float cu, float cv, out float u, out float v)
-{
-    u = clamp(cu, 0.0, 1.0);
-    v = clamp(cv, 0.0, 1.0);
-    int use = place;
-    if(use == 0)
+    a = b = c = d = vec4(0.0);
+    int show = scShow();
+    int count = scCount();
+    if(show == 3 || i >= count) return;
+    float t = scTime();
+    float n = float(i);
+    float all = float(count);
+    float turn01 = (n + 0.5) / all;
+    float turn = turn01 * kTurn;
+    float swing = clamp(u_params[8], 0.15, 2.0);
+    float wide = scWide() * sqrt(clamp(u_params[2], 0.35, 2.5));
+    vec2 ring = vec2(cos(turn), sin(turn));
+    float shade = n / max(all - 1.0, 1.0) + 0.06 * t;
+
+    if(show == 0)
     {
-        if(count <= 1) use = 1;
-        else if(surface == 4) use = (count == 4) ? 4 : 2;
-        else if(count == 4) use = 3;
-        else use = 2;
-    }
-    if(use == 5)
+        int hang = int(clamp(u_params[5], 0.0, 3.0) + 0.5);
+        bool below = hang == 1 || (hang == 2 && (i & 1) == 1);
+        vec3 lamp = hang == 3 ? vec3(0.06 + 0.88 * turn01, 0.95, 0.05) : vec3(0.5 + ring.x * 0.33, below ? 0.03 : 0.97, 0.5 + ring.y * 0.33);
+        /* One figure melts into the next. */
+        float part = t / 9.0;
+        float melt = smoothstep(0.78, 1.0, fract(part));
+        int now = int(mod(floor(part), 5.0));
+        vec3 at = mix(scFigure(now, turn01, t, swing), scFigure((now + 1) % 5, turn01, t, swing), melt);
+        if(below) at.y = 1.0 - at.y;
+        if(hang == 3) at = vec3(at.x, at.y, 0.35 + 0.65 * at.z);
+        if(u_light_count > 0)
+        {
+            float pull = clamp(u_params[7], 0.0, 1.0);
+            pull *= mix(smoothstep(0.0, 0.6, sin(t * 0.35 + 2.4 * n) + 2.0 * pull - 1.0), 1.0, pull * pull);
+            at = mix(at, scLight(n, t), 0.95 * pull);
+        }
+        vec3 from = (lamp - 0.5) * u_shape.xyz;
+        vec3 way = (at - 0.5) * u_shape.xyz - from;
+        a = vec4(from, 0.030 * wide);
+        b = vec4(way / max(length(way), 0.05), 0.170 * wide);
+        c = vec4(1.0, shade, 0.0, 0.0);
         return;
-    if(use == 4)
-        surface = 4;
-    bool on_walls = (surface == 4);
-    u = 0.5;
-    v = 0.5;
-    if(use == 1)
+    }
+    if(show == 1)
     {
-        if(on_walls)
-        {
-            u = 0.125;
-            v = 0.5;
-        }
+        /* Two lasers: one low in front, one high at the back. */
+        bool back = (i & 1) == 1;
+        float side = floor(n * 0.5);
+        float half_ = max(ceil(all * 0.5) - 1.0, 1.0);
+        float k = side / half_ * 2.0 - 1.0;
+        vec3 from = (vec3(0.5, back ? 0.95 : 0.10, back ? 0.97 : 0.03) - 0.5) * u_shape.xyz;
+        vec3 ahead = normalize(vec3(0.25 * sin(t * 0.5), back ? -0.45 : 0.35, back ? -1.0 : 1.0));
+        vec3 right = normalize(cross(vec3(0.0, 1.0, 0.0), ahead));
+        vec3 up = cross(ahead, right);
+        float roll = 0.55 * swing * sin(t * 0.45 + (back ? 1.5 : 0.0));
+        float open = 0.95 * swing * (0.55 + 0.45 * sin(t * 0.8));
+        vec2 fan = k * open * vec2(cos(roll), sin(roll));
+        float round_ = side / (half_ + 1.0) * kTurn + t * 0.6 * (back ? -1.0 : 1.0);
+        vec2 tunnel = (0.50 + 0.22 * swing * sin(t * 0.6)) * vec2(cos(round_), sin(round_));
+        vec2 off = mix(fan, tunnel, smoothstep(-0.25, 0.25, sin(t * 0.22)));
+        vec3 way = normalize(ahead + right * off.x + up * off.y);
+        if(u_light_count > 0 && scRand(n, 61.0) < clamp(u_params[7], 0.0, 1.0)) way = normalize((scLight(n, t) - 0.5) * u_shape.xyz - from + 1e-3);
+        a = vec4(from, 0.018 * wide);
+        b = vec4(way, 0.028 * wide);
+        c = vec4(1.0, (back ? 0.55 : 0.0) + 0.45 * side / (half_ + 1.0) + 0.06 * t, 1.0, 0.0);
         return;
     }
-    if(use == 2)
-    {
-        if(on_walls)
-        {
-            float wall = floor((float(i) * 4.0) / max(float(count), 1.0));
-            u = (clamp(wall, 0.0, 3.0) + 0.5) / 4.0;
-            v = 0.5;
-        }
-        else
-        {
-            u = (count == 1) ? 0.5 : (0.12 + 0.76 * float(i) / float(count - 1));
-            v = 0.5;
-        }
-        return;
-    }
-    if(use == 3)
-    {
-        if(on_walls)
-        {
-            u = float(i) * 0.25;
-            v = 0.5;
-        }
-        else if(i == 0) { u = 0.18; v = 0.18; }
-        else if(i == 1) { u = 0.82; v = 0.18; }
-        else if(i == 2) { u = 0.18; v = 0.82; }
-        else { u = 0.82; v = 0.82; }
-        return;
-    }
-    if(use == 4)
-    {
-        u = (float(i) + 0.5) / 4.0;
-        v = 0.5;
-    }
+    /* Beams that stand along the walls. */
+    ring = ring / max(abs(ring.x), abs(ring.y));
+    vec3 from = vec3(ring.x * 0.46, -0.5, ring.y * 0.46) * u_shape.xyz;
+    if(u_light_count > 0 && scRand(n, 62.0) < clamp(u_params[7], 0.0, 1.0)) from.xz = (scLight(n, 0.6 * t).xz - 0.5) * u_shape.xz;
+    vec3 lean = vec3(-ring.y, 0.0, ring.x) * 0.32 * swing * sin(t * 0.7 + 2.0 * turn);
+    a = vec4(from, 0.055 * wide);
+    b = vec4(normalize(vec3(0.0, 1.0, 0.0) + lean), 0.030 * wide);
+    float wave = 0.5 + 0.5 * cos(2.0 * turn - t * 1.5);
+    c = vec4(0.16 + 0.84 * wave * wave, turn01 * 2.0 + 0.08 * t, 0.0, 0.0);
 }
-vec3 resolveApex(int surface, float u, float v,
-                 float floor_y, float ceil_y,
-                 float xmin, float xmax, float zmin, float zmax)
+
+/* Spots of a mirror ball: x = light, y = colour, z = how white hot. The spots sit in rows round the ball. */
+vec3 scBall(vec3 way, float t, float wide)
 {
-    float uu = clamp(u, 0.0, 1.0);
-    float vv = clamp(v, 0.0, 1.0);
-    if(surface == 2)
-        return vec3(uu, ceil_y, vv);
-    if(surface == 3)
-        return vec3(uu, floor_y, vv);
-    if(surface == 4)
-    {
-        float y = mix(floor_y, ceil_y, vv);
-        float t = uu * 4.0;
-        float wall = floor(t);
-        float s = t - wall;
-        if(wall >= 4.0)
-        {
-            wall = 0.0;
-            s = 0.0;
-        }
-        if(wall < 0.5)
-            return vec3(mix(xmin, xmax, s), y, zmin);
-        if(wall < 1.5)
-            return vec3(xmax, y, mix(zmin, zmax, s));
-        if(wall < 2.5)
-            return vec3(mix(xmax, xmin, s), y, zmax);
-        return vec3(xmin, y, mix(zmax, zmin, s));
-    }
-    return vec3(uu, 0.5, vv);
+    float rows = 10.0;
+    float high = acos(clamp(way.y, -1.0, 1.0)) / 3.14159265 * rows;
+    float row = min(floor(high), rows - 1.0);
+    float ring = sin((row + 0.5) / rows * 3.14159265);
+    float cells = max(floor(2.0 * rows * ring + 0.5), 3.0);
+    float spin = t * 0.050 * (0.85 + 0.30 * scRand(row, 51.0));
+    float round_ = fract(atan(way.z, way.x) / kTurn + spin) * cells;
+    float cell = floor(round_);
+    vec2 off = vec2((round_ - cell - 0.5) * kTurn / cells * ring, (high - row - 0.5) * 3.14159265 / rows);
+    float key = cell + 40.0 * row;
+    off += 0.10 * (vec2(scRand(key, 52.0), scRand(key, 53.0)) - 0.5);
+    float size = 0.088 * sqrt(wide) * mix(0.75, 1.15, scRand(key, 54.0));
+    float d = length(off) / size;
+    float spot = exp(-d * d * d) * mix(0.45, 1.0, scRand(key, 55.0));
+    /* Each lamp that shines at the ball colours its own part of the room, some spots keep the colour of another. */
+    float tone = 0.5 + 0.5 * sin(1.5 * atan(way.z, way.x) + 0.10 * t) + 0.8 * (scRand(key, 56.0) - 0.5);
+    return vec3(spot, clamp(tone, 0.0, 1.0), exp(-5.0 * d * d) * scRand(key, 57.0));
 }
-vec3 restAim(int surface, vec3 apex)
-{
-    if(surface == 2)
-        return vec3(0.0, -1.0, 0.0);
-    if(surface == 3)
-        return vec3(0.0, 1.0, 0.0);
-    if(surface == 4)
-    {
-        vec3 inward = vec3(0.5, apex.y, 0.5) - vec3(apex.x, apex.y, apex.z);
-        inward.y = 0.0;
-        float n = length(inward);
-        if(n < 1e-5)
-            return vec3(0.0, 0.0, 1.0);
-        return inward / n;
-    }
-    return vec3(0.0, 1.0, 0.0);
-}
-vec3 toAimFrame(vec3 p, vec3 aim)
-{
-    float len = length(aim);
-    vec3 z = (len < 1e-5) ? vec3(0.0, 1.0, 0.0) : (aim / len);
-    vec3 up = (abs(z.y) > 0.92) ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
-    vec3 x = cross(up, z);
-    float xn = length(x);
-    if(xn < 1e-5)
-        x = vec3(1.0, 0.0, 0.0);
-    else
-        x /= xn;
-    vec3 y = cross(z, x);
-    return vec3(dot(p, x), dot(p, y), dot(p, z));
-}
-vec3 coneAim(int src, float clock, float wander, vec3 rest)
-{
-    float seed = float(src) * 0.37;
-    float t1 = 2.0 * rcTri(clock * 0.73 + seed) - 1.0;
-    float t2 = 2.0 * rcTri(clock * 0.91 + seed * 1.7) - 1.0;
-    float t3 = 2.0 * rcTri(clock * 1.11 + seed * 0.9) - 1.0;
-    vec3 tumble = vec3(t1, t2, t3);
-    float nrest = length(rest);
-    vec3 r0 = (nrest < 1e-5) ? vec3(0.0, 1.0, 0.0) : (rest / nrest);
-    float w = clamp(wander, 0.15, 2.0);
-    vec3 a = mix(r0, tumble, clamp(w * 0.55, 0.0, 1.0));
-    float n = length(a);
-    if(n < 1e-5)
-        return r0;
-    return a / n;
-}
-float coneAngle(int src, float clock)
-{
-    return fract(clock * 0.50 + float(src) * 0.19) * 6.2831853;
-}
-vec3 evalCone(int i, int count, int mirror, int surface, int place,
-              float cu, float cv,
-              float floor_y, float ceil_y,
-              float xmin, float xmax, float zmin, float zmax,
-              float clock, float wander, float scale, float hue_static,
-              vec3 p01)
-{
-    if(i >= count)
-        return vec3(-1.0e6, hue_static, 0.0);
-    float u = 0.5;
-    float v = 0.5;
-    conePlaceApex(place, count, surface, i, cu, cv, u, v);
-    int surf = surface;
-    if(place == 4 || (place == 0 && count == 4 && surface == 4))
-        surf = 4;
-    if(place == 4)
-        surf = 4;
-    vec3 apex = resolveApex(surf, u, v, floor_y, ceil_y, xmin, xmax, zmin, zmax);
-    vec3 aim = coneAim(i, clock, wander, restAim(surf, apex));
-    vec3 r = toAimFrame(p01 - apex, aim);
-    r = rcRotate(r, vec3(0.0, 0.0, 1.0), coneAngle(i, clock));
-    float hypotv = sqrt(r.x * r.x / scale + r.y * r.y / scale);
-    float axial = (mirror > 0) ? abs(r.z) : r.z;
-    float dist = axial - hypotv;
-    if(mirror == 0 && r.z < 0.0)
-        dist = -1.0;
-    /* Each beam starts elsewhere on the colours and runs through them on its way out. */
-    float h = 2.0 * hue_static + 1.7 * length(p01 - apex) - 0.30 + float(i) / float(count);
-    return vec3(dist, h, 1.0);
-}
+
 void volumeMain(out vec4 out_color, in vec3 p01)
 {
-    float clock = u_params[0];
-    float scale = max(u_params[1], 0.00001);
-    float hue_static = u_params[2];
-    int count = int(clamp(u_params[3], 1.0, 4.0) + 0.5);
-    int mirror = int(clamp(u_params[4], 0.0, 1.0) + 0.5);
-    int surface = mapSurface(int(clamp(u_params[5], 0.0, 3.0) + 0.5));
-    float wander = clamp(u_params[6], 0.15, 2.0);
-    float floor_y = u_params[7];
-    float ceil_y = u_params[8];
-    float xmin = u_params[9];
-    float xmax = u_params[10];
-    float zmin = u_params[11];
-    float zmax = u_params[12];
-    int place = int(clamp(u_params[13], 0.0, 5.0) + 0.5);
+    int show = scShow();
+    float t = scTime();
+    float haze = clamp(u_params[9], 0.0, 1.0);
+    float lit = clamp(u_params[10], 0.0, 1.0);
+    vec3 q = (p01 - 0.5) * u_shape.xyz;
+    vec3 to_wall = (0.5 - abs(p01 - 0.5)) * u_shape.xyz;
+    float wall = max(exp(-9.0 * min(to_wall.x, min(to_wall.y, to_wall.z))), vfxLightsNear(p01));
+    /* Smoke that drifts through the beams. */
+    float smoke = 0.45 + 1.1 * vfxNoise3(q * 5.0 + vec3(t * 0.12, -t * 0.20, t * 0.07));
+    float air = haze * smoke * (show == 1 ? 1.0 : 0.55);
 
-    vec3 best = vec3(-1.0e6, hue_static, 0.0);
-    vec3 c0 = evalCone(0, count, mirror, surface, place, u_params[14], u_params[15],
-                       floor_y, ceil_y, xmin, xmax, zmin, zmax,
-                       clock, wander, scale, hue_static, p01);
-    vec3 c1 = evalCone(1, count, mirror, surface, place, u_params[16], u_params[17],
-                       floor_y, ceil_y, xmin, xmax, zmin, zmax,
-                       clock, wander, scale, hue_static, p01);
-    vec3 c2 = evalCone(2, count, mirror, surface, place, u_params[18], u_params[19],
-                       floor_y, ceil_y, xmin, xmax, zmin, zmax,
-                       clock, wander, scale, hue_static, p01);
-    vec3 c3 = evalCone(3, count, mirror, surface, place, u_params[20], u_params[21],
-                       floor_y, ceil_y, xmin, xmax, zmin, zmax,
-                       clock, wander, scale, hue_static, p01);
-    if(c0.z > 0.5 && c0.x > best.x) best = c0;
-    if(c1.z > 0.5 && c1.x > best.x) best = c1;
-    if(c2.z > 0.5 && c2.x > best.x) best = c2;
-    if(c3.z > 0.5 && c3.x > best.x) best = c3;
-
-    float dist = clamp(best.x, -1.0, 1.0);
-    /* Softer falloff so sparse LEDs still catch the beam. */
-    float val = clamp(pow(max(0.0, 1.0 + dist), 2.6), 0.0, 1.0);
-    float halo = clamp(exp(-(dist * dist) / 0.18) * 0.28, 0.0, 0.35);
-    val = clamp(val + halo, 0.0, 1.0);
-    out_color = vec4(val, vfxLoop01(best.y), clamp(2.0 * dist, 0.0, 1.0), 1.0);
+    float light = 0.0;
+    float tones = 0.0;
+    float weight = 1e-5;
+    float hot = 0.0;
+    if(show == 3)
+    {
+        vec3 from = vec3(0.0, 0.30 * u_shape.y, 0.0);
+        vec3 way = q - from;
+        float far = length(way);
+        vec3 spot = scBall(way / max(far, 1e-3), t, scWide() * clamp(u_params[2], 0.35, 2.5));
+        light = spot.x * mix(0.16 * air, 1.7, wall) * smoothstep(0.02, 0.12, far);
+        /* The ball itself. */
+        float ball = exp(-pow(far / 0.07, 4.0));
+        light += ball * haze;
+        hot = max(0.8 * spot.z * wall, ball * haze);
+        weight += light * light;
+        tones = light * light * spot.y;
+    }
+    else
+    {
+        int count = scCount();
+        float gap = 0.40 * min(u_light_gap, 0.12);
+        KEEP_LOOP for(int i = 0; i < count; ++i)
+        {
+            vec4 lamp = particle(i, 0);
+            vec4 way = particle(i, 1);
+            vec4 look = particle(i, 2);
+            vec3 to = q - lamp.xyz;
+            float run = dot(to, way.xyz);
+            float cone = max(lamp.w + way.w * max(run, 0.0), gap);
+            float x = length(to - way.xyz * run) / cone;
+            if(run < -0.05 || x > 3.5) continue;
+            float core = exp(-3.0 * x * x);
+            /* A round spot with a clean edge, and a little spill round it. */
+            float beam = (look.z > 0.5 ? exp(-1.2 * x * x) : 0.80 * smoothstep(1.25, 0.75, x) + 0.35 * exp(-1.1 * x * x)) * smoothstep(-0.02, 0.05, run);
+            beam *= look.x * mix(air * (0.65 + 0.35 * core), show == 1 ? 2.0 : 1.5, wall);
+            light += beam;
+            tones += beam * beam * vfxLoop01(look.y + 0.10 * run);
+            weight += beam * beam;
+            hot = max(hot, core * core * beam);
+            if(show != 1) hot = max(hot, 0.7 * exp(-pow(length(to) / 0.05, 2.0)) * look.x);
+        }
+    }
+    float tone = tones / weight;
+    /* The show throws its colours on everything that is not in a beam. */
+    float wash = 0.5 + 0.5 * sin(1.7 * q.x + 1.3 * q.z + 0.8 * q.y + 0.25 * t);
+    float rest = 0.17 * lit * wall * (0.55 + 0.9 * vfxNoise3(q * 1.8 + t * 0.25));
+    float mine = clamp(light * 4.0, 0.0, 1.0);
+    tone = mix(wash, tone, mine);
+    light += rest * (1.0 - clamp(light, 0.0, 1.0));
+    out_color = vec4(1.0 - exp(-1.8 * light), clamp(tone, 0.0, 1.0), clamp(0.55 * hot, 0.0, 0.75), 1.0);
 }
