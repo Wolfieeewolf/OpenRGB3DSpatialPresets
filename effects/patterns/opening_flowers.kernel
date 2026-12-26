@@ -1,0 +1,18 @@
+# Name
+name: Opening flowers
+index: 53
+colors: 28783C E63C96 FFA0C8 FFE65A
+
+# Kernel
+/* A flower in each repeat that opens and closes as it turns. */
+vec2 at = vec2(fract(s01 * r) - 0.5, (t01 - 0.5) * tall * r);
+float i = mod(floor(s01 * r), r);
+float away = length(at) + 0.0001;
+float ang = atan(at.y + 0.0001, at.x) + (mod(i, 2.0) < 1.0 ? 0.6 : -0.6) * tsec;
+float open = 0.5 + 0.5 * sin(1.0 * tsec + 1.7 * i);
+float edge = (0.20 + 0.24 * open) * (0.72 + 0.28 * cos(6.0 * ang));
+float petal = 1.0 - smstep(edge - 0.07, edge + 0.07, away);
+float heart = exp(-pow(away / 0.085, 2.0));
+float shade = 0.45 + 0.55 * smstep(0.02, 0.32, away);
+k = clamp(0.08 + 0.80 * petal * shade + 0.60 * heart, 0.0, 1.0) * 2.0 - 1.0;
+tone = clamp(mix(0.05, 0.34 + 0.30 * shade, petal) + 0.7 * heart, 0.0, 1.0);

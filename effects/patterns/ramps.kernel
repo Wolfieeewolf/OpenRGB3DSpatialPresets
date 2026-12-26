@@ -1,0 +1,11 @@
+# Name
+name: Ramps
+index: 1
+colors: 501EA0 DC8CFF
+
+# Kernel
+/* A ramp that rises along the way and falls back softly. */
+float soft = clamp(1.5 * gap, 0.14, 0.45);
+float ramp = u_phase / (1.0 - soft);
+k = min(ramp, (1.0 - u_phase) / soft);
+k = smstep(0.0, 1.0, k) * 2.0 - 1.0;

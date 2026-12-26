@@ -1,0 +1,14 @@
+# Name
+name: Polar curtains
+index: 38
+colors: 0F5A46 1EE68C 46D2E6 8C5AF0 E66ED2
+
+# Kernel
+/* Curtains of light that hang and fold, green below and violet above. */
+float fold = vfxNoise3(vec3(q.x * 1.7, 1.7 * tsec, q.z * 1.7));
+float hem = 0.02 + 0.80 * fold;
+float up = t01 - hem;
+float rays = 0.45 + 0.75 * vfxNoise3(vec3(q.x * 6.0 + 2.0 * fold, 2.4 * tsec, q.z * 6.0));
+float curtain = smstep(-0.10, 0.05, up) * exp(-2.3 * max(up, 0.0)) * rays;
+k = clamp(0.06 + 1.10 * curtain, 0.0, 1.0) * 2.0 - 1.0;
+tone = clamp(0.15 + 1.5 * max(up, 0.0) + 0.2 * (fold - 0.5), 0.0, 1.0);

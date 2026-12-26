@@ -1,0 +1,11 @@
+# Name
+name: Slow horizon
+index: 5
+colors: 183C96 1E8CDC 78D2F0 FFE6C8
+
+# Kernel
+/* The calmest one: a wide change of colour that drifts round and up. */
+float round_ = vfxLoop01(2.0 * s01 + 0.6 * ph);
+float line_ = t01 + 0.22 * sin(TWO_PI * s01 + 0.7 * tsec);
+tone = clamp(0.55 * round_ + 0.50 * line_, 0.0, 1.0);
+k = 0.30 + 0.45 * sin(2.6 * line_ - 0.9 * tsec);

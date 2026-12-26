@@ -1,0 +1,15 @@
+# Name
+name: March of three
+index: 17
+colors: FF0000 00FF00 0000FF
+
+# Kernel
+/* Three colours that march round, with soft edges. */
+float x = fract(s01 * r - 0.35 * ph) * 3.0;
+float soft = clamp(1.5 * gap, 0.10, 0.45);
+float at = fract(x);
+float step_ = floor(x);
+float edge = smstep(1.0 - soft, 1.0, at);
+float next = mod(step_ + 1.0, 3.0);
+tone = mix(step_, next, edge) * 0.5;
+k = 1.0 - 1.1 * (smstep(1.0 - 2.0 * soft, 1.0 - 0.5 * soft, at) * (1.0 - smstep(1.0 - 0.5 * soft, 1.0, at)));

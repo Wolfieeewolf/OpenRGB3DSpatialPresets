@@ -1,0 +1,26 @@
+# Name
+name: Melting tiles
+index: 56
+colors: 285AAA 6E5AE0 50C8E6 F0F4FF
+
+# Kernel
+/* Soft blocks that melt from one strength and colour into the next. */
+float many = r * 3.0;
+vec2 c = vec2(s01 * many + 0.5 * ph, t01 * tall * many);
+vec2 i = floor(c);
+vec2 at = fract(c);
+vec2 mixed = vec2(smstep(0.62, 1.0, at.x), smstep(0.62, 1.0, at.y));
+float value = 0.0;
+float hue = 0.0;
+for(int n = 0; n < 4; n++)
+{
+    vec2 corner = vec2(float(n - 2 * (n / 2)), float(n / 2));
+    vec2 id = i + corner;
+    id.x = mod(id.x, many);
+    float part = mix(1.0 - mixed.x, mixed.x, corner.x) * mix(1.0 - mixed.y, mixed.y, corner.y);
+    float own = vfxHash21(id);
+    value += part * (0.5 + 0.5 * sin(tsec * (1.8 + 1.4 * own) + 50.0 * own));
+    hue += part * (0.5 + 0.5 * sin(tsec * 0.5 + 90.0 * own));
+}
+k = clamp(0.10 + 0.9 * value * value, 0.0, 1.0) * 2.0 - 1.0;
+tone = hue;

@@ -1,0 +1,15 @@
+# Name
+name: Dark star
+index: 51
+colors: 2A0A66 6A3CC8 B478FF
+
+# Kernel
+/* A dark ball with a burning ring, and light that spirals into it. */
+vec2 at = vec2(fract(s01 * r) - 0.5, (t01 - 0.5) * tall * r);
+float i = mod(floor(s01 * r), r);
+float away = length(at) + 0.0001;
+float ang = atan(at.y + 0.0001, at.x);
+float ring = exp(-pow((away - 0.24) / clamp(gap, 0.06, 0.09), 2.0)) * (0.62 + 0.38 * cos(ang + 3.6 * tsec));
+float dust = pow(0.5 + 0.5 * sin(2.0 * ang + 9.0 * log(away + 0.05) + 4.0 * tsec), 2.0) * smstep(0.22, 0.36, away) * (1.0 - smstep(0.40, 0.75, away));
+k = clamp(0.04 + ring + 0.65 * dust, 0.0, 1.0) * 2.0 - 1.0;
+tone = clamp(ring + 0.35 * dust, 0.0, 1.0);

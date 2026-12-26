@@ -1,0 +1,19 @@
+# Name
+name: Spin wheels
+index: 49
+colors: FF3C78 FF9A3C FFE25A 38D8B0 2E86FF 9A4CFF
+
+# Kernel
+/* One whirlpool for each repeat, turning the other way from the one next to it. */
+float i = mod(floor(s01 * r), r);
+vec2 w = vec2(fract(s01 * r) - 0.5, (t01 - 0.5) * tall * r);
+float side = mod(i, 2.0) < 1.0 ? 1.0 : -1.0;
+float rad = length(w);
+float ang = side * atan(w.y, w.x);
+float turnd = 2.0 * ang + 7.0 * log(rad + 0.10) + 3.2 * tsec;
+float arms = pow(0.5 + 0.5 * sin(turnd), 1.6);
+float eye = exp(-pow(rad / max(0.10, 0.8 * gap), 2.0));
+float edge = 1.0 - smstep(0.36, 0.72, rad);
+float v = max(arms * edge * (1.0 - 0.35 * eye), eye);
+k = clamp(0.10 + 0.95 * v, 0.0, 1.0) * 2.0 - 1.0;
+tone = vfxLoop01(0.10 + 1.9 * rad + 0.16 * sin(turnd * 0.5) + 0.37 * i + 0.10 * tsec);

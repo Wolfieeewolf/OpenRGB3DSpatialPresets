@@ -1,0 +1,19 @@
+# Name
+name: Bee wall
+index: 44
+colors: 5A2800 E68C0A FFC828 FFF0B4
+
+# Kernel
+/* A wall of six-sided cells that light up one by one. */
+vec2 p = vec2(s01 * r * 3.0, t01 * tall * r * 3.0);
+vec2 cell = vec2(1.0, 1.7320508);
+vec2 a = mod(p, cell) - 0.5 * cell;
+vec2 b = mod(p - 0.5 * cell, cell) - 0.5 * cell;
+vec2 at = dot(a, a) < dot(b, b) ? a : b;
+vec2 id = floor((p - at) * vec2(2.0, 1.1547005) + 0.5);
+id.x = mod(id.x, 6.0 * r);
+float own = vfxHash21(id);
+float rim = smstep(0.32, 0.48, max(abs(at.x), dot(abs(at), vec2(0.5, 0.8660254))));
+float lit = pow(0.5 + 0.5 * sin(1.7 * tsec * (0.6 + own) + 50.0 * own), 2.0);
+k = clamp(0.06 + 0.90 * lit * (1.0 - rim) + 0.14 * rim, 0.0, 1.0) * 2.0 - 1.0;
+tone = clamp(0.2 + 0.8 * lit * (1.0 - rim), 0.0, 1.0);

@@ -1,0 +1,22 @@
+# Name
+name: Falling embers
+index: 32
+colors: 2A1470 7A3FA8 FF9A50 FFE08A
+
+# Kernel
+/* Meteors that fall at a slant, with a tail of cooling embers. */
+float x = s01 * r + 0.55 * t01 * tall * r;
+float i = mod(floor(x), r);
+float own = vfxHash21(vec2(i, 4.0));
+float high = t01 * tall * r;
+float room_ = tall * r + 1.6;
+float fall = tsec * (0.75 + 0.35 * own) + 7.0 * own;
+float behind = high - (tall * r + 0.3 - fract(fall / room_) * room_);
+float across = fract(x) - 0.5 - 0.2 * (own - 0.5);
+float wide = max(0.10 + 0.05 * max(behind, 0.0), min(0.8 * gap, 0.16));
+float line_ = exp(-pow(across / wide, 2.0));
+float head = smstep(-clamp(gap, 0.10, 0.18), 0.0, behind);
+float embers = 0.65 + 0.70 * vfxNoise3(vec3(across * 9.0, high * 7.0, 2.0 * tsec + 9.0 * i));
+float tail = exp(-2.0 * max(behind, 0.0)) * mix(1.0, embers, smstep(0.05, 0.4, behind));
+k = clamp(0.03 + 1.05 * head * tail * line_, 0.0, 1.0) * 2.0 - 1.0;
+tone = exp(-1.5 * max(behind, 0.0));

@@ -1,0 +1,20 @@
+# Name
+name: Glimmer
+index: 21
+colors: FF4D4D FFCF4D ACFF4D 4DFF70 4DFFF3 4D88FF
+
+# Kernel
+/* Glitter everywhere: many small lights, quick up and slow down. */
+float many = r * 13.0;
+vec2 c = vec2(s01, t01 * tall) * many;
+vec2 i = vec2(mod(floor(c.x), many), floor(c.y));
+vec2 at = fract(c) - 0.5;
+float own = vfxHash21(i + 11.0);
+float life = tsec * (0.8 + 0.8 * own) + 17.0 * own;
+float f = fract(life);
+float turn_ = mod(floor(life), 61.0);      /* a new star each time, while it is dark */
+float in_cell = (1.0 - smstep(0.40, 0.5, abs(at.x))) * (1.0 - smstep(0.40, 0.5, abs(at.y)));
+float swell = smstep(0.0, 0.30, f) * pow(1.0 - smstep(0.30, 1.0, f), 1.6);
+float on = smstep(0.30, 0.60, vfxHash21(i + vec2(turn_, 13.0)));
+k = clamp(0.06 + 1.0 * on * swell * in_cell, 0.0, 1.0) * 2.0 - 1.0;
+tone = vfxHash21(i + vec2(2.7 * turn_, 31.0));

@@ -1,0 +1,24 @@
+# Name
+name: Code rain
+index: 43
+colors: 00501A 00B83A 5CFF86 DFFFE6
+
+# Kernel
+/* Columns of signs that fall; as many as your lights can show. */
+float many = r * clamp(floor(0.9 / max(gap, 0.02)), 2.0, 7.0);
+float x = s01 * many;
+float i = mod(floor(x), many);
+float own = vfxHash21(vec2(i, 3.0));
+float fall = t01 * (0.75 + 0.35 * own) + tsec * (0.45 + 0.55 * vfxHash21(vec2(i, 7.0))) + own * 9.0;
+float f = fract(fall);
+float drop = floor(fall);
+float there_ = smstep(0.05, 0.25, vfxHash21(vec2(i, mod(drop, 97.0))));
+float head = smstep(0.0, 0.10, f);
+float tail = exp(-3.4 * max(f - 0.10, 0.0)) * (1.0 - smstep(0.80, 1.0, f));
+float row = floor(t01 * tall * many);
+float blink = 0.5 + 0.5 * sin(3.0 * tsec * (0.6 + vfxHash21(vec2(i, row))) + 40.0 * vfxHash21(vec2(row, i + 11.0)));
+float side = abs(fract(x) - 0.5) * 2.0;
+float line_ = 1.0 - 0.75 * smstep(0.55, 1.0, side);
+float v = there_ * head * tail * line_ * mix(0.72, 1.0, blink);
+k = clamp(1.05 * v, 0.0, 1.0) * 2.0 - 1.0;
+tone = 0.10 + 0.90 * pow(tail, 1.4) * head;

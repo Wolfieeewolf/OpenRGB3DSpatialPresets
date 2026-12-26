@@ -1,0 +1,13 @@
+# Name
+name: Zigzag
+index: 2
+colors: 00826E 8CE6B4
+
+# Kernel
+/* Zigzag stripes that climb along your walls. */
+float zig = abs(fract(t01 * tall * r) - 0.5);
+float x = s01 * r + 0.9 * zig + ph;
+float peak = 1.0 - abs(2.0 * fract(x) - 1.0);
+k = smstep(0.15, 0.95, peak) * 2.0 - 1.0;
+tone = peak;
+tone = clamp(tone - 0.09, 0.0, 1.0);

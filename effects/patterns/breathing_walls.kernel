@@ -1,0 +1,11 @@
+# Name
+name: Breathing walls
+index: 10
+colors: 8C1446 DC3C82 FF96C8 FFE1F0
+
+# Kernel
+/* Neighbours breathe in turn: while one swells, the next one sinks. */
+float beside = sin(TWO_PI * s01 * r) * cos(3.0 * (t01 - 0.5));
+float breath = 0.5 + 0.5 * beside * sin(1.7 * tsec);
+k = 0.08 * 2.0 - 1.0 + 1.84 * pow(breath, 1.4);
+tone = clamp(0.05 + breath * 0.75 + 0.30 * sin(0.8 * tsec + 3.0 * t01 + TWO_PI * s01), 0.0, 1.0);

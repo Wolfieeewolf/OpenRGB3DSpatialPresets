@@ -1,0 +1,20 @@
+# Name
+name: Drops in a pond
+index: 35
+colors: 00826E 8CE6B4
+
+# Kernel
+/* A drop falls somewhere, and its rings spread over the wall. */
+vec2 at = vec2(fract(s01 * r) - 0.5, (t01 - 0.5) * tall * r);
+float i = mod(floor(s01 * r), r);
+float when = 0.62 * tsec + 0.43 * i;
+float turn_ = mod(floor(when), 59.0);
+float age = fract(when);
+vec2 drop = vec2(0.34 * (vfxHash21(vec2(i, turn_)) - 0.5), 0.55 * tall * r * (vfxHash21(vec2(turn_, i + 5.0)) - 0.5));
+float away = length(at - drop);
+float wide = 0.06 + 0.05 * age;
+float ring = exp(-pow((away - 0.62 * age) / wide, 2.0)) + 0.55 * exp(-pow((away - 0.62 * age + 0.17) / wide, 2.0)) * smstep(0.2, 0.4, age);
+float fade = smstep(0.0, 0.10, age) * (1.0 - smstep(0.45, 1.0, age));
+float still = 0.5 + 0.5 * sin(3.0 * q.y + 0.9 * tsec + 2.0 * sin(TWO_PI * s01 + 0.5 * tsec));
+k = clamp(0.08 + 0.10 * still + 1.0 * ring * fade, 0.0, 1.0) * 2.0 - 1.0;
+tone = clamp(0.35 * still + ring * fade, 0.0, 1.0);

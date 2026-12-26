@@ -1,0 +1,13 @@
+# Name
+name: Staircase
+index: 4
+colors: 8C1446 FF96C8
+
+# Kernel
+/* A staircase of light: eight steps, each melting into the next. */
+float x = u_phase * 8.0;
+float soft = clamp(9.0 * gap, 0.25, 1.0);
+float s = floor(x) + smstep(1.0 - soft, 1.0, fract(x));
+s *= 1.0 - smstep(8.0 - max(0.6, 8.0 * gap), 8.0, x);
+k = s / 7.0 * 2.0 - 1.0;
+tone = s / 7.0;

@@ -1,0 +1,14 @@
+# Name
+name: Molten rock
+index: 33
+colors: 280400 8C0F00 FF4608 FFC83C
+
+# Kernel
+/* Thick lava that rolls over itself, brightest in the cracks. */
+vec3 p = q * 1.7 - vec3(0.0, 0.55 * tsec, 0.0);
+float slow = vfxNoise3(p + vec3(0.3 * tsec, 0.0, 0.0));
+float skin = vfxNoise3(p * 2.2 + vec3(1.4 * slow, 0.0, 0.5 * tsec));
+float crack = 1.0 - abs(2.0 * (0.55 * slow + 0.45 * skin) - 1.0);
+crack = smstep(0.52, 0.98, crack);
+k = clamp(0.14 + 0.30 * slow + 0.75 * crack, 0.0, 1.0) * 2.0 - 1.0;
+tone = clamp(0.35 * slow + 0.75 * crack, 0.0, 1.0);

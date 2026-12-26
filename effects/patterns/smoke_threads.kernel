@@ -1,0 +1,13 @@
+# Name
+name: Smoke threads
+index: 42
+colors: 321E50 7846B4 C896F0 F0E6FF
+
+# Kernel
+/* Thin threads of smoke that curl upwards. */
+vec3 p = q * vec3(1.9, 1.2, 1.9) - vec3(0.0, 0.8 * tsec, 0.0);
+float bend = vfxNoise3(p * 0.7 + vec3(0.4 * tsec, 0.0, 7.0));
+float smoke = vfxNoise3(p + 1.6 * vec3(bend, 0.0, 1.0 - bend));
+float thread = pow(1.0 - abs(2.0 * smoke - 1.0), 7.0);
+k = clamp(0.06 + 0.95 * thread, 0.0, 1.0) * 2.0 - 1.0;
+tone = clamp(0.75 * thread + 0.35 * bend, 0.0, 1.0);

@@ -1,0 +1,23 @@
+# Name
+name: Loop the loop
+index: 52
+colors: 28B4FF 9A80E8 FF50C8
+
+# Kernel
+/* A light that flies figures of eight and draws its trail behind it. */
+vec2 at = vec2(fract(s01 * r) - 0.5, (t01 - 0.5) * tall * r);
+float i = mod(floor(s01 * r), r);
+float v = 0.0;
+float hue = 0.0;
+for(int n = 0; n < 14; n++)
+{
+    float back = float(n) / 14.0;
+    float a = 2.4 * tsec + 0.8 * i - 2.2 * back;
+    vec2 d = at - vec2(0.36 * sin(a), 0.32 * tall * r * sin(2.0 * a));
+    float dot_ = exp(-42.0 * dot(d, d)) * (1.0 - back);
+    hue = dot_ > v ? back : hue;
+    v = max(v, dot_);
+}
+k = clamp(0.05 + 1.05 * v, 0.0, 1.0) * 2.0 - 1.0;
+tone = 1.0 - hue;
+tone = clamp(tone - 0.09, 0.0, 1.0);

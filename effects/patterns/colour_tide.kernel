@@ -1,0 +1,12 @@
+# Name
+name: Colour tide
+index: 59
+colors: FF3333 FFBB33 BBFF33 33FF33 33FFBB 33BBFF 3333FF
+
+# Kernel
+/* The room fills with colour like the tide, with a bright line where it ends. */
+float level = 0.48 + 0.24 * sin(1.6 * tsec) + 0.09 * sin(TWO_PI * s01 * r + 2.4 * tsec) + 0.05 * sin(TWO_PI * 2.0 * s01 * r - 2.1 * tsec);
+float under = 1.0 - smstep(-0.06, 0.06, t01 - level);
+float shore = exp(-pow((t01 - level) / 0.10, 2.0));
+tone = vfxLoop01(2.0 * s01 + 0.45 * t01 + 0.25 * tsec);
+k = clamp(0.06 + 0.50 * under + 0.50 * shore, 0.0, 1.0) * 2.0 - 1.0;

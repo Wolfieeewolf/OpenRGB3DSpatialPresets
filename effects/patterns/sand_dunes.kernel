@@ -1,0 +1,13 @@
+# Name
+name: Sand dunes
+index: 48
+colors: 5A2D14 C87832 F0BE6E FFF0D2
+
+# Kernel
+/* Rows of dunes that wander, each lit from one side. */
+float x = t01 * tall * r * 1.8 + 0.30 * sin(TWO_PI * s01 * r + 0.9 * tsec) + 0.14 * sin(TWO_PI * 2.0 * s01 * r - 1.2 * tsec) - 0.5 * ph;
+float f = fract(x);
+float side = smstep(0.0, 0.70, f) * (1.0 - smstep(0.74, 1.0, f));
+k = clamp(0.08 + 0.88 * side, 0.0, 1.0) * 2.0 - 1.0;
+tone = side;
+tone = clamp(tone - 0.18, 0.0, 1.0);

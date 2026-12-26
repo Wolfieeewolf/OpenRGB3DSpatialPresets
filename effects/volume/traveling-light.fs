@@ -2,11 +2,11 @@
 name: Traveling Light
 class: TravelingLight
 category: Volume
-description: Light on the move all round you - comets, racing light trails, a snake of light, searchlights, a scanner, a lighthouse and waves that roll through the room
+description: Light on the move all round you - comets, racing light trails, a snake of light, searchlights, a scanner, a lighthouse, waves and wipes, a marquee and sliding panes of colour
 resolution: 48
 speed: 40
 particles: 6144
-global: speed brightness frequency size fps color surface path@mode:0,1,4 plane@mode:6 bands
+global: speed brightness frequency size fps color surface path@mode:0,1,4,8,9 plane@mode:6 bands
 pattern_label: Style:
 pattern_key: mode
 pattern: Comet | One big comet that swoops round you and past your lights, with a tail of sparks.
@@ -16,7 +16,9 @@ pattern: ZigZag (snake) | Snakes of light that run through the room and turn sha
 pattern: KITT Scanner | An eye that sweeps there and back and drags its glow behind it.
 pattern: Crossing Beams | Three searchlights that sweep over your walls and cross.
 pattern: Rotating Beam | A lighthouse in the middle of the room.
-pattern: Wave Fronts | Waves of light that roll out one after another.
+pattern: Wave Fronts | Waves of light that roll out one after another, or a clean wipe from one colour to the next.
+pattern: Marquee (band) | Simple bands of light that march round after each other.
+pattern: Moving Panes | Simple panes of colour that slide past each other.
 slider: aim 0 100 60 unit pct @mode:0,1,2,3,5 | Near your lights: | How closely it goes past your lights (0 = anywhere in the room)
 slider: tail 0 100 50 unit pct @mode:0,1,2,3,4,6 | Tail: | How long the tail behind each light is
 slider: sparks 0 100 60 unit pct @mode:0,1,4 | Sparks: | How many sparks it leaves behind
@@ -30,8 +32,15 @@ option: Circles
 option: Squares
 option: Lines
 option: Diagonal
+option: Wipe across
+option: Wipe up and down
+option: Round your walls
+option: Floor to ceiling
+option: Front to back
+option: Corner to corner
 slider: front_thickness 8 100 38 @mode:7 | Front thickness:
-slider: room_light 0 100 55 unit pct | Room light: | How strongly it lights the rest of your walls and things
+slider: num_divisions 2 16 5 @mode:8,9 | How many: | How many bands or panes there are
+slider: room_light 0 100 55 unit pct @mode:0,1,2,3,4,5,6,7,8 | Room light: | How strongly it lights the rest of your walls and things
 param: pattern
 param: motion_clock
 param: size_star
@@ -46,13 +55,14 @@ param: combo front_shape
 param: cent front_thickness
 param: unit room_light
 param: combo race
+param: raw num_divisions
 colors: 1D4ED8 38BDF8 FDE68A FB923C E11D48
 finish: light
 
 # Effect
 const float kTurn = 6.2831853;
 
-int tlMode() { return int(clamp(u_params[0], 0.0, 7.0) + 0.5); }
+int tlMode() { return int(clamp(u_params[0], 0.0, 9.0) + 0.5); }
 int tlAxis() { return int(clamp(u_params[4], 0.0, 2.0) + 0.5); }
 float tlTime() { return u_params[1] * mix(1.3, 2.6, clamp(u_params[3], 0.0, 1.0)); }
 float tlSize() { return clamp(u_params[2], 0.35, 2.5); }
@@ -287,22 +297,76 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     }
     else if(mode == 7)
     {
-        int shape = int(clamp(u_params[10], 0.0, 3.0) + 0.5);
+        int shape = int(clamp(u_params[10], 0.0, 9.0) + 0.5);
         /* Round waves are domes that spread over the floor, up the walls and over the ceiling. */
         float pos = shape == 0 ? length(vec3(q.x, 0.8 * (q.y + 0.5 * u_shape.y), q.z)) / (0.65 * length(u_shape.xyz))
                   : (shape == 1 ? max(abs(q.x), abs(q.z)) / (0.5 * max(u_shape.x, u_shape.z)) * 0.8 + 0.2 * p01.y
                   : (shape == 2 ? p01.x : 0.5 * (p01.x + p01.z)));
         pos += 0.05 * (vfxNoise3(q * 3.0 + t * 0.3) - 0.5);
         pos /= sqrt(size);
+        float hue;
         float crests = floor(1.5 + 2.0 * clamp(u_params[3], 0.0, 1.0));
+        if(shape > 5)
+        {
+            int layout_id = shape == 6 ? 1 : (shape == 7 ? 3 : (shape == 8 ? 4 : 6));
+            vec3 run = vfxRun(layout_id, p01, crests * (shape == 7 ? 1.0 : 0.6) / sqrt(size), 0.8);
+            pos = run.x / crests;
+            hue = run.y;
+        }
+        else hue = 0.8 * pos;
         float wave = fract(t * 0.42 - pos * crests);
         /* A steep face and a long back, like a wave in the sea. */
         float wide = mix(0.10, 0.75, clamp(u_params[11], 0.0, 1.0)) * sqrt(size);
         float face = smoothstep(0.0, 0.10, wave);
         hot = face * exp(-pow((wave - 0.08) / 0.07, 2.0));
         v = max(0.9 * face * exp(-3.0 * max(wave - 0.10, 0.0) / wide) * smoothstep(1.0, 0.85, wave), hot);
-        place = 0.8 * pos + 0.4 * p01.y + 0.10 * t + 0.6 * wave;
+        place = hue + 0.4 * p01.y + 0.10 * t + 0.6 * wave;
         rest = 0.08;
+        if(shape == 4 || shape == 5)
+        {
+            /* One colour rolls over the last one, then the next one rolls back. */
+            float clock = 0.16 * t + 100.0;
+            float turn_ = floor(clock);
+            float at = shape == 4 ? p01.x : p01.y;
+            if(mod(turn_, 2.0) > 0.5) at = 1.0 - at;
+            float soft = 0.03 + 0.22 * clamp(u_params[11], 0.0, 1.0) * sqrt(size);
+            float ahead = mix(-1.5 * soft, 1.0 + 1.5 * soft, smoothstep(0.0, 1.0, clock - turn_)) - at;
+            float done = smoothstep(-soft, soft, ahead);
+            float line = exp(-pow(ahead / soft, 2.0));
+            v = 0.42 + 0.50 * line;
+            hot = 0.45 * line * line;
+            place = 0.381966 * (mod(turn_, 144.0) + done);
+        }
+    }
+    else if(mode == 8)
+    {
+        float many = clamp(u_params[14], 2.0, 16.0);
+        float run = tlAlong(p01, ax) * many - 0.40 * t;
+        float band = floor(run);
+        float x = abs(run - band - 0.5);
+        float half_ = clamp(0.27 * sqrt(size), 0.12, 0.40);
+        float soft = 0.05 + 0.5 * min(u_light_gap, 0.12) * many;
+        v = 0.85 * smoothstep(half_ + soft, half_ - soft, x);
+        hot = 0.5 * exp(-pow(x / (0.45 * half_), 2.0));
+        place = 0.381966 * mod(band, 144.0) + 0.08 * p01.y;
+        rest = 0.10;
+    }
+    else if(mode == 9)
+    {
+        float many = floor(clamp(u_params[14], 2.0, 16.0) + 0.5);
+        float run = tlAlong(p01, ax) * many;
+        float pane = clamp(floor(run), 0.0, many - 1.0);
+        float goes = mod(pane, 2.0) < 0.5 ? 1.0 : -1.0;
+        vec3 side = tlPlace(0.0, vec2(1.0, ax == 1 ? 1.0 : 0.6), ax);
+        float across = dot(p01 - 0.5, side) / sqrt(size);
+        float slide = across * 0.8 + goes * 0.24 * t + 0.29 * pane;
+        float rim = min(run - pane, pane + 1.0 - run);
+        float soft = 0.06 + 0.5 * min(u_light_gap, 0.12) * many;
+        /* Each pane is lit like glass: brighter at one end, a thin dark seam to the next. */
+        float roll = 0.5 + 0.5 * cos(kTurn * slide);
+        v = (0.30 + 0.50 * roll) * mix(0.35, 1.0, smoothstep(0.0, soft, rim));
+        hot = 0.25 * pow(roll, 8.0);
+        place = slide;
     }
     float tone = vfxLoop01(place);
     float spill = rest * lit * wall * (1.0 - clamp(v, 0.0, 1.0));
@@ -323,7 +387,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     }
     float own = 1.9 * dots.x;
     float glow = 4.0 * far.x;
-    glow = 0.34 * glow / (0.9 + glow) * lit * mix(0.04, 1.0, wall);
+    glow = (mode == 0 || mode == 3 ? 0.56 : 0.34) * glow / (0.9 + glow) * lit * mix(0.04, 1.0, wall);
     float light = v + spill + own + glow;
     tone = ((v + spill) * tone + own * dots.y + glow * far.y) / max(light, 1e-4);
     /* Lights that mix end up in the middle of the colours; this keeps both ends in play. */

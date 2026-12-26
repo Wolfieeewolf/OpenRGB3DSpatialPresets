@@ -1,0 +1,17 @@
+# Name
+name: Candle row
+index: 30
+colors: C84808 FF7A1C FFB04C FFE6A0
+
+# Kernel
+/* A candle in each repeat: a warm flame that sways, and its glow on the wall. */
+float i = mod(floor(s01 * r), r);
+float sway = vfxNoise3(vec3(1.3 * tsec, 7.0 * i, 0.0)) - 0.5;
+float draught = vfxNoise3(vec3(3.1 * tsec, 5.0 * i, 9.0));
+vec2 at = vec2(fract(s01 * r) - 0.5, (t01 - 0.22) * tall * r);
+at.x -= sway * 0.30 * max(at.y + 0.10, 0.0);
+float wide = clamp(0.9 * gap, 0.12, 0.17);
+float flame = exp(-pow(at.x / wide, 2.0)) * exp(-pow((at.y - 0.10) / (0.22 + 0.06 * draught), 2.0));
+float glow = exp(-2.6 * dot(at, at)) * (0.26 + 0.20 * draught);
+k = clamp(0.06 + flame * (0.75 + 0.30 * draught) + glow, 0.0, 1.0) * 2.0 - 1.0;
+tone = clamp(0.95 * flame + 0.75 * glow * (0.6 + 0.8 * sway + 0.4), 0.0, 1.0);

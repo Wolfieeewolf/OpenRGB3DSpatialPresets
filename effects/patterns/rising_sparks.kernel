@@ -1,0 +1,21 @@
+# Name
+name: Rising sparks
+index: 20
+colors: 501EA0 8C4CE0 DC8CFF FFE8FF
+
+# Kernel
+/* Sparks that light up low, rise and go out. */
+float many = r * 5.0;
+vec2 c = vec2(s01, t01 * tall) * many;
+vec2 i = vec2(mod(floor(c.x), many), floor(c.y));
+vec2 at = fract(c) - 0.5;
+float own = vfxHash21(i + 7.0);
+float life = tsec * (0.55 + 0.45 * own) + 17.0 * own;
+float f = fract(life);
+float turn_ = mod(floor(life), 61.0);      /* a new star each time, while it is dark */
+vec2 spot = vec2(at.x - 0.30 * (vfxHash21(i + vec2(turn_, 4.0)) - 0.5), at.y + 0.32 - 0.64 * f);
+float in_cell = (1.0 - smstep(0.40, 0.5, abs(at.x))) * (1.0 - smstep(0.40, 0.5, abs(at.y)));
+float spark = exp(-14.0 * spot.x * spot.x - 8.0 * spot.y * spot.y) * in_cell;
+float swell = smstep(0.0, 0.22, f) * (1.0 - smstep(0.45, 1.0, f));
+k = clamp(0.05 + 1.05 * spark * swell, 0.0, 1.0) * 2.0 - 1.0;
+tone = 1.0 - 0.95 * smstep(0.15, 0.95, f);

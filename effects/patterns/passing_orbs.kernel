@@ -1,0 +1,21 @@
+# Name
+name: Passing orbs
+index: 14
+colors: 1E78FF 28D2C8 B4F05A FFB43C
+
+# Kernel
+/* Four orbs at their own heights; every other one goes the other way. */
+float sum = 0.0;
+float hue = 0.0;
+for(int n = 0; n < 4; n++)
+{
+    float f = float(n);
+    float dir = n == 1 || n == 3 ? -1.0 : 1.0;
+    float x = fract(s01 * r - dir * tsec * (0.42 + 0.11 * f) + 0.27 * f) - 0.5;
+    float y = (t01 - 0.17 - 0.22 * f - 0.07 * sin(1.7 * tsec + 2.0 * f)) * tall * r;
+    float orb = exp(-(x * x + 0.8 * y * y) * 34.0);
+    sum += orb;
+    hue += orb * f / 3.0;
+}
+k = clamp(0.05 + sum, 0.0, 1.0) * 2.0 - 1.0;
+tone = hue / max(sum, 0.001);

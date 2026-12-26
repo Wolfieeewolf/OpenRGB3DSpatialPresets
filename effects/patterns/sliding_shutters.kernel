@@ -1,0 +1,13 @@
+# Name
+name: Sliding shutters
+index: 61
+colors: FF3333 FFBB33 BBFF33 33FF33 33FFBB 33BBFF
+
+# Kernel
+/* Three ramps of different lengths that slide over each other. */
+float soft = clamp(2.0 * gap, 0.18, 0.45);
+vec3 x = fract(vec3(s01 * r * 1.0 + 0.6 * ph, s01 * r * 2.0 - 0.5 * ph, s01 * r * 3.0 + 0.3 * ph + t01));
+vec3 ramp = min(x / (1.0 - soft), (1.0 - x) / soft);
+float v = dot(ramp, vec3(0.50, 0.30, 0.20));
+k = smstep(0.10, 0.92, v) * 2.0 - 1.0;
+tone = clamp(0.15 + 0.9 * ramp.x - 0.35 * ramp.y + 0.2 * ramp.z, 0.0, 1.0);

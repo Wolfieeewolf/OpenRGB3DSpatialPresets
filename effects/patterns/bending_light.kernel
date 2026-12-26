@@ -1,0 +1,15 @@
+# Name
+name: Bending light
+index: 57
+colors: FF2E6E FF8A2E F6E84A 2EE6A6 2E8CFF A04CFF
+
+# Kernel
+/* Waves that bend each other, all through the room; threads of light where they meet. */
+vec3 p = q * 1.25;
+p += 0.45 * vec3(sin(2.1 * p.y + 0.9 * tsec), sin(1.8 * p.z - 0.7 * tsec), sin(2.4 * p.x + 0.8 * tsec));
+float a = sin(TWO_PI * 0.80 * p.x + 1.1 * tsec) + sin(TWO_PI * 0.65 * p.y - 0.8 * tsec);
+float b = sin(TWO_PI * 0.75 * p.z + 0.9 * tsec) + sin(TWO_PI * 0.45 * (p.x + p.y - p.z) + 0.6 * tsec);
+float v = 0.25 * (a + b);
+float thread = pow(1.0 - clamp(abs(v) * 1.6, 0.0, 1.0), 2.0);
+k = clamp(0.16 + 0.34 * (0.5 + 0.5 * v) + 0.70 * thread, 0.0, 1.0) * 2.0 - 1.0;
+tone = vfxLoop01(1.6 * (v + 0.5) + 0.45 * sin(2.0 * p.y + 0.5 * tsec) + 0.35 * p.x + 0.08 * tsec);

@@ -1,0 +1,19 @@
+# Name
+name: Icicles
+index: 37
+colors: 143C78 50AAE6 C8F0FF FFFFFF
+
+# Kernel
+/* Ice that hangs from the ceiling, and a gleam that slides down each one. */
+float many = r * 4.0;
+float i = mod(floor(s01 * many), many);
+float own = vfxHash21(vec2(i, 9.0));
+float x = abs(fract(s01 * many) - 0.5) * 2.0;
+float long_ = 0.35 + 0.50 * own;
+float down = (1.0 - t01) / long_;
+float ice = (1.0 - smstep(0.55, 1.05, x + 0.55 * down)) * (1.0 - smstep(0.85, 1.05, down));
+float gleam = fract(0.9 * tsec * (0.6 + 0.7 * own) + own * 7.0) * 1.5 - 0.2;
+float shine = exp(-pow((down - gleam) / 0.16, 2.0));
+float cold = 0.10 + 0.12 * vfxNoise3(q * 2.0 + vec3(0.0, 0.4 * tsec, 0.0));
+k = clamp(cold + ice * (0.35 + 0.80 * shine), 0.0, 1.0) * 2.0 - 1.0;
+tone = clamp(cold + ice * (0.35 + 0.65 * shine), 0.0, 1.0);

@@ -1,0 +1,16 @@
+# Name
+name: Sunrise
+index: 6
+colors: 1E1450 B42864 FF7828 FFDC78
+
+# Kernel
+/* A sun in each repeat that climbs and sinks, and paints the sky round it. */
+float x = fract(s01 * r) - 0.5;
+float high = 0.38 + 0.34 * sin(1.5 * tsec);
+float y = (t01 - high) * tall * r;
+float away = length(vec2(x, y));
+float sun = 1.0 - smstep(0.11, 0.21, away);
+float glow = exp(-3.4 * away);
+float sky = (1.0 - t01) * (0.25 + 0.55 * high);
+k = clamp(0.06 + 0.75 * sun + 0.60 * glow + 0.35 * sky, 0.0, 1.0) * 2.0 - 1.0;
+tone = clamp(0.95 * sun + 0.80 * glow + 0.45 * sky, 0.0, 1.0);

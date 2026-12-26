@@ -1,0 +1,14 @@
+# Name
+name: Paint roller
+index: 7
+colors: 1878DC B4E6FF
+
+# Kernel
+/* A front that paints your room, and another that clears it. */
+float x = s01 - ph * 0.5;
+float soft = max(0.05, 1.2 * gap / r);
+float u = fract(x);
+float on = smstep(0.0, soft, u) * (1.0 - smstep(0.5, 0.5 + soft, u));
+float front = exp(-pow((u - 0.5) / (1.4 * soft), 2.0));
+k = clamp(0.06 + 0.70 * on + 0.45 * front, 0.0, 1.0) * 2.0 - 1.0;
+tone = clamp(0.15 + 1.1 * u, 0.0, 0.8) * on + front * 0.6;

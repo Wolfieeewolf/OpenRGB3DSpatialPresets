@@ -1,0 +1,12 @@
+# Name
+name: Oil on water
+index: 58
+colors: FF3333 FFBB33 BBFF33 33FF33 33FFBB 33BBFF 3333FF
+
+# Kernel
+/* Colours that flow into each other like a film of oil. */
+vec3 p = q * 1.2 + vec3(0.0, 0.25 * tsec, 0.35 * tsec);
+float a = vfxNoise3(p);
+float b = vfxNoise3(p * 1.7 + 1.8 * vec3(a, 1.0 - a, a) + vec3(0.4 * tsec, 0.0, 0.0));
+tone = vfxLoop01(1.9 * b + 0.6 * a + 0.10 * tsec);
+k = clamp(0.28 + 0.62 * smstep(0.25, 0.75, 0.5 * a + 0.6 * b), 0.0, 1.0) * 2.0 - 1.0;

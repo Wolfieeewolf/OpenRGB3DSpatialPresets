@@ -1,0 +1,11 @@
+# Name
+name: Drumbeat
+index: 8
+colors: 500078 C04060 FFDC3C
+
+# Kernel
+/* Bands that swell on the beat and slide along. */
+float beat = pow(0.5 + 0.5 * sin(TWO_PI * 0.6 * tsec), 1.5);
+float band = 0.5 + 0.5 * sin(TWO_PI * (s01 * r + 0.5 * ph));
+k = clamp(0.08 + band * (0.30 + 0.70 * beat), 0.0, 1.0) * 2.0 - 1.0;
+tone = clamp(0.55 * band + 0.5 * beat * band, 0.0, 1.0);

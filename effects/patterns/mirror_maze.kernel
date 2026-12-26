@@ -1,0 +1,17 @@
+# Name
+name: Mirror maze
+index: 54
+colors: FF3C6E FFB43C 50E6A0 3CA0FF B45AFF
+
+# Kernel
+/* Shapes in mirrors: six wedges that fold and open like a kaleidoscope. */
+vec2 at = vec2(fract(s01 * r) - 0.5, (t01 - 0.5) * tall * r);
+float i = mod(floor(s01 * r), r);
+float away = length(at);
+float ang = atan(at.y + 0.0001, at.x + 0.0001) / TWO_PI * 6.0;
+float fold = abs(fract(ang + 0.25 * tsec) - 0.5) * 2.0;
+vec2 p = vec2(fold * (0.4 + away), away * 3.0);
+float a = sin(4.2 * p.x + 1.5 * tsec) + sin(5.1 * p.y - 1.7 * tsec) + sin(3.7 * (p.x + p.y) + 1.1 * tsec);
+float v = 1.0 - smstep(0.0, 0.85, abs(a) * 0.6);
+k = clamp(0.08 + 0.90 * v, 0.0, 1.0) * 2.0 - 1.0;
+tone = vfxLoop01(0.30 * a + 1.1 * away + 0.15 * tsec);

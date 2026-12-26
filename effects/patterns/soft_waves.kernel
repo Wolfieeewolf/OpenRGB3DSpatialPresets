@@ -1,0 +1,12 @@
+# Name
+name: Soft waves
+index: 0
+colors: 1878DC B4E6FF
+
+# Kernel
+/* Waves that lean and sway as they pass. */
+float sway = 0.20 * sin(TWO_PI * t01 * 0.8 + 1.1 * tsec);
+float wave = 0.5 + 0.5 * sin(TWO_PI * (s01 * r + ph + sway));
+k = wave * 2.0 - 1.0;
+tone = 0.15 + 0.85 * wave * (0.6 + 0.4 * t01);
+tone = clamp(tone - 0.09, 0.0, 1.0);

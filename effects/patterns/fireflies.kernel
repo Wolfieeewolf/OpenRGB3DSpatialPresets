@@ -1,0 +1,22 @@
+# Name
+name: Fireflies
+index: 26
+colors: 285014 8CB41E E6FF50 FFFAC8
+
+# Kernel
+/* Fireflies that wander about and glow now and then. */
+vec2 at = vec2(fract(s01 * r) - 0.5, (t01 - 0.5) * tall * r);
+float i = mod(floor(s01 * r), r);
+float sum = 0.0;
+for(int n = 0; n < 5; n++)
+{
+    float own = vfxHash21(vec2(i, float(n) + 2.0));
+    float go = tsec * (0.35 + 0.35 * own) + 40.0 * own;
+    vec2 fly = vec2(0.36 * sin(go + 0.8 * sin(1.7 * go)), 0.40 * tall * r * sin(1.3 * go + 5.0 * own));
+    vec2 d = at - fly;
+    float glow = pow(0.5 + 0.5 * sin(2.3 * go + 60.0 * own), 2.0);
+    sum += exp(-70.0 * dot(d, d)) * glow + 0.18 * exp(-14.0 * dot(d, d)) * glow;
+}
+k = clamp(0.05 + sum, 0.0, 1.0) * 2.0 - 1.0;
+tone = clamp(0.2 + 0.9 * sum, 0.0, 1.0);
+tone = clamp(tone - 0.09, 0.0, 1.0);

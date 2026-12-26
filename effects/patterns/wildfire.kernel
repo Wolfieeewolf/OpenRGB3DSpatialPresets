@@ -1,0 +1,19 @@
+# Name
+name: Wildfire
+index: 28
+colors: 6A0A00 E02400 FF6408 FFAE20 FFECB4
+
+# Kernel
+/* Heat that climbs from the floor and is torn off by the wind. */
+float high = t01;
+vec3 p = q * vec3(2.6, 1.5, 2.6);
+p.x += 0.35 * high * sin(1.3 * tsec + 2.0 * p.z);
+float big = vfxNoise3(p - vec3(0.0, 1.8 * tsec, 0.0));
+float small = vfxNoise3(p * 2.3 - vec3(0.4 * tsec, 3.2 * tsec, 0.0));
+float gust = 0.86 + 0.38 * sin(TWO_PI * s01 * r - 1.6 * tsec); /* the wind goes along the layout */
+float heat = (0.62 * big + 0.38 * small) * 1.75 * gust - 0.95 * high - 0.05;
+heat += 0.20 * (1.0 - 0.6 * high) * sin(TWO_PI * 2.0 * s01 * r + 1.1 * tsec + 2.5 * high); /* tongues side by side */
+heat = max(heat, 0.55 * (1.0 - smstep(0.0, 0.28, high)) * (0.55 + 0.75 * big));
+heat = clamp(heat, 0.0, 1.0);
+k = smstep(0.02, 0.75, heat) * 2.0 - 1.0;
+tone = smstep(0.22, 0.95, heat);

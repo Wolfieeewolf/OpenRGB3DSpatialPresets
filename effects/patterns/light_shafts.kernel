@@ -1,0 +1,14 @@
+# Name
+name: Light shafts
+index: 41
+colors: 1E3C14 78A028 FFD25A FFF5D2
+
+# Kernel
+/* Sun that falls through leaves: slanted shafts with dust drifting in them. */
+float x = s01 * r * 2.0 + 0.55 * t01 * tall * r;
+float leaves = 0.5 + 0.28 * sin(TWO_PI * x + 1.7 * tsec) + 0.22 * sin(TWO_PI * 1.5 * x - 2.1 * tsec + 2.0 * sin(0.5 * tsec));
+float shaft = smstep(0.45, 0.95, leaves) * (0.35 + 0.65 * t01);
+float dust = 0.70 + 0.55 * vfxNoise3(q * 6.0 + vec3(0.5 * tsec, 0.9 * tsec, 0.0));
+float ground = 0.20 * exp(-3.0 * t01);
+k = clamp(0.07 + 0.95 * shaft * dust + ground, 0.0, 1.0) * 2.0 - 1.0;
+tone = clamp(0.12 + 0.95 * shaft * dust, 0.0, 1.0);

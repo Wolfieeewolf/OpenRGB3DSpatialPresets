@@ -1,0 +1,32 @@
+# Name
+name: Living cells
+index: 46
+colors: FF3333 FFBB33 BBFF33 33FF33 33FFBB 33BBFF 3333FF
+
+# Kernel
+/* Cells that push each other about; each has a colour of its own. */
+float many = r * 2.0;
+vec2 p = vec2(s01, t01 * tall) * many;
+vec2 home = floor(p);
+float first = 9.0;
+float second = 9.0;
+float hue = 0.0;
+for(int n = 0; n < 9; n++)
+{
+    vec2 id = home + vec2(float(n - 3 * (n / 3)) - 1.0, float(n / 3) - 1.0);
+    vec2 key = vec2(mod(id.x, many), id.y);
+    float a = vfxHash21(key + 3.0);
+    float b = vfxHash21(key.yx + 11.0);
+    vec2 d = id + 0.5 + 0.34 * sin(tsec * vec2(1.1 + 0.6 * a, 0.9 + 0.7 * b) + 40.0 * vec2(b, a)) - p;
+    float far_ = length(d);
+    if(far_ < first)
+    {
+        second = first;
+        first = far_;
+        hue = a;
+    }
+    else second = min(second, far_);
+}
+float inside = smstep(0.03, 0.32, second - first);
+k = clamp(0.05 + inside * (0.95 - 0.55 * first), 0.0, 1.0) * 2.0 - 1.0;
+tone = hue;

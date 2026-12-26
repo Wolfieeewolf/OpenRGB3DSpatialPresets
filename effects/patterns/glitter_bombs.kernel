@@ -1,0 +1,24 @@
+# Name
+name: Glitter bombs
+index: 24
+colors: FF4D4D FFCF4D ACFF4D 4DFF70 4DFFF3 4D88FF
+
+# Kernel
+/* A burst in each repeat: a ring of glitter that spreads and falls apart. */
+float many = r * 11.0;
+vec2 c = vec2(s01, t01 * tall) * many;
+vec2 i = vec2(mod(floor(c.x), many), floor(c.y));
+vec2 at = fract(c) - 0.5;
+float own = vfxHash21(i + 19.0);
+vec2 big = vec2(fract(s01 * r) - 0.5, (t01 - 0.5) * tall * r);
+float which = mod(floor(s01 * r), r);
+float age_all = 0.42 * tsec + 0.37 * which;
+float age = fract(age_all);
+vec2 heart = 0.24 * (vec2(vfxHash21(vec2(which, mod(floor(age_all), 53.0))), vfxHash21(vec2(mod(floor(age_all), 53.0), which + 9.0))) - 0.5);
+float away = length(big - heart);
+float ring = exp(-pow((away - 0.62 * age) / (0.12 + 0.22 * age + 0.6 * gap), 2.0));
+float glitter = 0.45 + 0.55 * sin(tsec * (2.6 + 2.0 * own) + 40.0 * own);
+float fade = smstep(0.0, 0.10, age) * pow(1.0 - age, 1.2);
+float core = exp(-30.0 * away * away) * smstep(0.0, 0.06, age) * (1.0 - smstep(0.06, 0.35, age));
+k = clamp(0.04 + 1.25 * fade * ring * glitter + core, 0.0, 1.0) * 2.0 - 1.0;
+tone = fract(own + 0.3 * which);

@@ -1,0 +1,19 @@
+# Name
+name: Comet parade
+index: 11
+colors: 3A128C 4B3CFF 2E9BFF 8CE8FF F4FDFF
+
+# Kernel
+/* Each comet flies round at its own height; its tail spreads out behind it. */
+float x = s01 * r - 0.9 * ph;
+float i = mod(floor(x), r);
+float behind = 1.0 - fract(x);
+float path = 0.5 + 0.26 * sin(2.4 * i + 0.9 * tsec);
+float wide = max(0.17 + 0.42 * behind, 1.2 * gap / max(tall * r, 0.1));
+float beam = exp(-pow((t01 - path) / wide, 2.0));
+float head = smstep(0.0, max(0.07, 0.8 * gap), behind);
+float dust = 0.70 + 0.60 * vfxNoise3(vec3(q.x, q.y, q.z) * 9.0 + vec3(0.0, 0.0, 1.5 * tsec));
+float tail = exp(-2.2 * behind) * mix(1.0, dust, smstep(0.05, 0.35, behind));
+float v = head * tail * (0.30 + 1.05 * beam);
+k = clamp(v, 0.0, 1.0) * 2.0 - 1.0;
+tone = 1.0 - smstep(0.02, 0.62, behind) + 0.10 * beam;

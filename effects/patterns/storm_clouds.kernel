@@ -1,0 +1,23 @@
+# Name
+name: Storm clouds
+index: 40
+colors: 141E3C 46508C A0AAF0 F0F0FF
+
+# Kernel
+/* Dark clouds that glow softly from inside, now here, now there. No flashes. */
+vec3 p = q * 1.4 + vec3(0.7 * tsec, 0.0, 0.3 * tsec);
+float cloud = 0.6 * vfxNoise3(p) + 0.4 * vfxNoise3(p * 2.4 - vec3(0.0, 0.4 * tsec, 0.0));
+float inside = 0.0;
+for(int n = 0; n < 3; n++)
+{
+    float f = float(n);
+    float go = 0.55 * tsec + 0.33 * f;
+    float turn_ = mod(floor(go), 47.0) + 60.0 * f;
+    float age = fract(go);
+    float x = fract(s01 - vfxHash21(vec2(turn_, 3.0)) + 0.5) - 0.5;
+    float y = (t01 - 0.35 - 0.5 * vfxHash21(vec2(5.0, turn_))) * tall;
+    inside += exp(-55.0 * (x * x + y * y)) * smstep(0.0, 0.35, age) * (1.0 - smstep(0.40, 1.0, age));
+}
+k = clamp(0.06 + 0.30 * cloud + 1.5 * inside * smstep(0.2, 0.7, cloud), 0.0, 1.0) * 2.0 - 1.0;
+tone = clamp(0.45 * cloud + 1.1 * inside, 0.0, 1.0);
+tone = clamp(tone - 0.09, 0.0, 1.0);

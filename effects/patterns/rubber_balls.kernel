@@ -1,0 +1,17 @@
+# Name
+name: Rubber balls
+index: 15
+colors: A01E78 FF8CE6
+
+# Kernel
+/* Balls that hop along the floor and light it where they land. */
+float x = s01 * r - 0.35 * tsec;
+float i = mod(floor(x), r);
+float hop = fract(1.1 * tsec + 0.37 * i);
+float high = 4.0 * hop * (1.0 - hop);
+float across = fract(x) - 0.5;
+float up = t01 * tall * r;
+float ball = exp(-28.0 * (across * across + pow(up - 0.14 - 0.75 * high * tall * r, 2.0)));
+float land = exp(-10.0 * across * across - 6.0 * up) * pow(1.0 - high, 2.0);
+k = clamp(0.05 + ball + 0.55 * land, 0.0, 1.0) * 2.0 - 1.0;
+tone = clamp(0.25 + 0.75 * ball, 0.0, 1.0) * (1.0 - 0.6 * land);

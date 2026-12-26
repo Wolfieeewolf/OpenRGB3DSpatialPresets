@@ -225,6 +225,27 @@ def check_volume_fs(path: Path, issues: list[str]) -> None:
     check_reserved_ids(body, path, issues)
 
 
+def check_kernels(folder: Path, issues: list[str]) -> int:
+    """Pattern kernels: a name, colours and a number of its own each."""
+    taken: dict[str, Path] = {}
+    paths = sorted(folder.glob("*.kernel"))
+    for path in paths:
+        text = path.read_text(encoding="utf-8")
+        for key in ("name", "index", "colors"):
+            if not re.search(rf"^{key}:\s*\S", text, re.M):
+                issues.append(f"{path}: missing {key}:")
+        index = re.search(r"^index:\s*(\d+)", text, re.M)
+        if index and index.group(1) in taken:
+            issues.append(f"{path}: index {index.group(1)} is also in {taken[index.group(1)].name}")
+        elif index:
+            taken[index.group(1)] = path
+        code = "\n".join(line for line in text.splitlines() if not KERNEL_HEADER.match(line))
+        if not re.search(r"\bk\s*=", code):
+            issues.append(f"{path}: never sets k")
+        check_reserved_ids(code, path, issues)
+    return len(paths)
+
+
 def check_shader_field_fs(path: Path, issues: list[str]) -> None:
     text = path.read_text(encoding="utf-8")
     header, body, errs = split_fs_header_body(text)
@@ -262,6 +283,7 @@ GLSL_START = """#version 440
 #define TEXTURE(slot) layout(binding = slot) uniform
 """
 
+KERNEL_HEADER = re.compile(r"^\s*#|^(name|index|colors):")
 GLSL_INCLUDE = re.compile(r'^#include "([^"]+)"$', re.M)
 
 
@@ -285,6 +307,12 @@ def wrapped(plugin: Path, body: str, last: str, swarm: bool) -> list[str]:
     ]
 
 
+def with_kernel(plugin: Path, kernel: Path, body: str) -> str:
+    """A pattern kernel as the plugin puts it in front of a volumeMain: see SpatialPatternKernelShader."""
+    lines = [line for line in kernel.read_text(encoding="utf-8").splitlines() if not KERNEL_HEADER.match(line)]
+    return plugin_glsl(plugin, "kernel.glsl").replace("\nKERNEL\n", "\n" + "\n".join(lines) + "\n") + body
+
+
 def first_glsl_error(text: str) -> str:
     lines = [line.strip() for line in text.splitlines() if line.strip()]
     return next((line for line in lines if "error" in line.lower() and ":" in line), lines[0] if lines else "unknown")
@@ -302,11 +330,19 @@ def compile_glsl(issues: list[str], qsb: str, plugin: Path) -> None:
 
     jobs = [(path, "volume.glsl") for f in VOLUME_FOLDERS for path in sorted((EFFECTS / f).glob("*.fs"))]
     jobs += [(path, "screen.glsl") for path in sorted((EFFECTS / "shader-field").glob("*.fs"))]
+    kernels = sorted((EFFECTS / "patterns").glob("*.kernel"))
+    jobs += [(path, "volume.glsl") for path in kernels]
     with tempfile.TemporaryDirectory() as folder:
 
         def compile_one(number: int, path: Path, last: str) -> list[str]:
-            header, body, _ = split_fs_header_body(path.read_text(encoding="utf-8"))
-            body = resolve_shader_body(path, header, body)
+            header: dict[str, list[str]] = {}
+            if path.suffix == ".kernel":
+                body = with_kernel(plugin, path, plugin_glsl(plugin, "pattern_color.glsl"))
+            else:
+                header, body, _ = split_fs_header_body(path.read_text(encoding="utf-8"))
+                body = resolve_shader_body(path, header, body)
+                if "pattern_source" in header:
+                    body = with_kernel(plugin, kernels[0], body)
             found = []
             for part, frag in enumerate(wrapped(plugin, body, last, "particles" in header)):
                 source = Path(folder) / f"{number}-{part}.frag"
@@ -353,6 +389,8 @@ def main() -> int:
         for path in sorted(sf.glob("*.fs")):
             check_shader_field_fs(path, issues)
 
+    n_kernel = check_kernels(EFFECTS / "patterns", issues)
+
     toolbox = ACTION_EDITOR / "toolbox"
     if toolbox.is_dir():
         for path in sorted(toolbox.rglob("*.fx")):
@@ -384,6 +422,7 @@ def main() -> int:
     n_movie = len(list(movie_effects.rglob("*.action.json"))) if movie_effects.is_dir() else 0
     print(
         f"OK: {n_vol} volume/media/audio .fs, {n_sf} shader-field .fs, "
+        f"{n_kernel} pattern kernels, "
         f"{n_fx} action-editor .fx, {n_trig} trigger actions, {n_movie} movie-sync looks"
     )
     return 0

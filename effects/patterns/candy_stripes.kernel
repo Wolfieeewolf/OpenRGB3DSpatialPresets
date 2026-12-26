@@ -1,0 +1,14 @@
+# Name
+name: Candy stripes
+index: 18
+colors: E61E46 FF96A0 FFFFFF 8CE6A0 1EB464
+
+# Kernel
+/* Slanted stripes that turn round your walls like a barber's pole. */
+float x = s01 * r * 2.0 + t01 * tall * r * 1.5 - 0.8 * ph;
+float soft = clamp(3.0 * gap, 0.12, 0.40);
+float at = fract(x) * 5.0;
+float s = floor(at);
+float into = smstep(1.0 - soft, 1.0, fract(at));
+tone = mix(s, mod(s + 1.0, 5.0), into) * 0.25;
+k = 0.55 + 0.35 * sin(TWO_PI * fract(at)) - 0.5 * into * (1.0 - into);

@@ -1,0 +1,16 @@
+# Name
+name: Marquee bulbs
+index: 16
+colors: 78460A FFAA28 FFF0C8
+
+# Kernel
+/* Bulbs like round a theatre sign: each third one lights up in turn. */
+float many = 9.0 * r;
+float x = s01 * many;
+float bulb = mod(floor(x), 3.0);
+float turn_ = fract(bulb / 3.0 - 0.55 * tsec);
+float on = 1.0 - smstep(0.10, 0.42, min(turn_, 1.0 - turn_));
+float round_ = 1.0 - 0.55 * smstep(0.25, 0.5, abs(fract(x) - 0.5));
+k = clamp(0.07 + 0.93 * on * round_, 0.0, 1.0) * 2.0 - 1.0;
+tone = 0.15 + 0.85 * on;
+tone = clamp(tone - 0.18, 0.0, 1.0);

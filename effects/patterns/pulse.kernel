@@ -1,6 +1,0 @@
-# Name
-name: Pulse train
-index: 6
-
-# Kernel
-k = sin(TWO_PI * u_phase);

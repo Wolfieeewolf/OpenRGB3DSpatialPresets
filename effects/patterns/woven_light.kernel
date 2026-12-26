@@ -1,0 +1,14 @@
+# Name
+name: Woven light
+index: 55
+colors: 501EA0 A050E6 DC8CFF FFDCA0
+
+# Kernel
+/* Bands along and bands up that go over and under each other. */
+float along = pow(0.5 + 0.5 * sin(TWO_PI * (2.0 * s01 * r + 0.5 * ph)), 2.0);
+float up = pow(0.5 + 0.5 * sin(TWO_PI * (2.0 * t01 * tall * r - 0.4 * ph)), 2.0);
+float over = 0.5 + 0.5 * sin(TWO_PI * (s01 * r + 0.25 * ph)) * sin(TWO_PI * (t01 * tall * r - 0.2 * ph));
+float a = along * (0.35 + 0.65 * over);
+float b = up * (1.0 - 0.65 * over);
+k = clamp(0.06 + max(a, b), 0.0, 1.0) * 2.0 - 1.0;
+tone = clamp(0.5 + 0.6 * (a - b), 0.0, 1.0);

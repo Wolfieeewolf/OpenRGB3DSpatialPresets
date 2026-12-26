@@ -1,0 +1,21 @@
+# Name
+name: Floating ribbons
+index: 47
+colors: 28B4FF 9A80E8 FF50C8
+
+# Kernel
+/* Three ribbons that wave round the room and cross each other. */
+float sum = 0.0;
+float hue = 0.0;
+for(int n = 0; n < 3; n++)
+{
+    float f = float(n);
+    float turns = n == 1 ? 2.0 : 1.0;
+    float line_ = 0.5 + 0.30 * sin(TWO_PI * s01 * r * turns + (1.7 + 0.4 * f) * tsec + 2.1 * f);
+    float d = (t01 - line_) * max(tall * r, 1.4);
+    float band = exp(-pow(d / 0.13, 2.0)) * (0.65 + 0.35 * sin(TWO_PI * s01 * r + 1.9 * tsec + 2.0 * f));
+    sum += band;
+    hue += band * 0.5 * f;
+}
+k = clamp(0.06 + sum, 0.0, 1.0) * 2.0 - 1.0;
+tone = hue / max(sum, 0.001);

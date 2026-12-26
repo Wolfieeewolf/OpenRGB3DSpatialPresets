@@ -1,0 +1,16 @@
+# Name
+name: Witch fire
+index: 31
+colors: FF5000 E03A20 A81070 8C00C8
+
+# Kernel
+/* Orange fire below, purple mist above, and they lick into each other. */
+vec3 p = q * vec3(2.2, 1.4, 2.2);
+float mist = vfxNoise3(p * 0.8 + vec3(1.1 * tsec, -0.7 * tsec, 0.0));
+float lick = vfxNoise3(p * 1.5 - vec3(0.0, 3.4 * tsec, 0.8 * tsec));
+float border = 0.42 + 0.60 * (lick - 0.5) + 0.12 * sin(TWO_PI * s01 * r + 1.6 * tsec);
+float above = smstep(border - 0.22, border + 0.22, t01);
+float flame = (0.35 + 1.0 * lick) * (1.0 - 0.45 * t01);
+float fog = 0.12 + 0.95 * mist * mist;
+k = clamp(mix(flame, fog, above), 0.0, 1.0) * 2.0 - 1.0;
+tone = above * 0.85 + 0.15 * mist;

@@ -397,7 +397,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     float sum = here.x + pass.x;
     here = vec3(sum, (here.x * here.yz + pass.yz) / max(sum, 1e-5));
     float own = 3.0 * pow(here.x, mix(1.25, 0.90, soft));
-    float light = own + 0.55 * reach;
+    float light = own + 0.80 * reach;
     float of_own = own / max(light, 1e-4);
     /* Where many mix, one part of the room leans to one end of the colours and another part to the other. */
     int mode = int(u_params[1] + 0.5);

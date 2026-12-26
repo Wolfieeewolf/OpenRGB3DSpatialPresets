@@ -1,0 +1,14 @@
+# Name
+name: Slow heart
+index: 9
+colors: 780A1E DC1E32 FF6450 FFD2BE
+
+# Kernel
+/* Two soft beats that spread out from the middle. */
+float away = abs(fract(s01 * r) - 0.5) + 0.5 * abs(t01 - 0.5) * tall * r;
+float u = fract(0.45 * tsec - 0.22 * away);
+float lub = smstep(0.0, 0.16, u) * exp(-8.0 * max(u - 0.16, 0.0));
+float dub = 0.7 * smstep(0.24, 0.34, u) * exp(-8.0 * max(u - 0.34, 0.0)) * (1.0 - smstep(0.85, 1.0, u));
+float beat = max(lub * (1.0 - smstep(0.85, 1.0, u)), dub);
+k = clamp(0.10 + (0.95 - 0.55 * away) * beat, 0.0, 1.0) * 2.0 - 1.0;
+tone = 0.05 + 0.95 * beat;

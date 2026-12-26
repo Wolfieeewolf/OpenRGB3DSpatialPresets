@@ -1,0 +1,12 @@
+# Name
+name: Glowing coals
+index: 29
+colors: 3C0600 B41400 FF4A08 FFA028
+
+# Kernel
+/* A bed of coals: lumps that glow up and cool down as air runs through. */
+float lumps = vfxNoise3(q * 7.0);
+float air = vfxNoise3(q * 1.6 + vec3(1.7 * tsec, -0.9 * tsec, 1.1 * tsec));
+float heat = smstep(0.22, 0.75, 0.45 * lumps + 0.75 * air) * mix(1.0, 0.35, smstep(0.15, 0.9, t01));
+k = clamp(0.10 + 0.95 * heat, 0.0, 1.0) * 2.0 - 1.0;
+tone = heat;
