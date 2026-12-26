@@ -13,7 +13,6 @@
       "target": { "kind": "all" },
       "clips": [
         {
-          "type": "wipe",
           "effect": "wipe",
           "start_ms": 0,
           "end_ms": 2200,
@@ -43,7 +42,6 @@
           "reverse": false
         },
         {
-          "type": "scanner",
           "effect": "scanner",
           "start_ms": 400,
           "end_ms": 3000,

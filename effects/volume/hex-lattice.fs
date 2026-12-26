@@ -2,12 +2,10 @@
 name: Hex Lattice
 class: HexLattice
 category: Volume
-global: speed brightness frequency detail size scale fps color surface position strip
+global: speed brightness frequency detail size fps color surface
 description: Glowing honeycomb whose cells fill with light one after another
 rainbow: true
 resolution: 48
-user_colors: 1
-supports_strip_colormap: true
 colors: 1E1B4B 312E81 6366F1 A5B4FC E0E7FF F8FAFC
 finish: hex
 pattern_label: Flow mode:

@@ -2,8 +2,7 @@ name: Atom Plasma
 class: shader_field_atom_plasma
 category: Shader Field
 description: Compact plasma lobes that stay readable on sparse LED grids (Wash / Density / look sliders; vfx colour)
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #40E0FF #FFFFFF
 param: zoom
 param: contrast

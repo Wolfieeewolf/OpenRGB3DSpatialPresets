@@ -2,12 +2,9 @@ name: Note Sparkle
 class: NoteSparkle
 category: Audio
 description: ColorChord note particle cloud (hull + sparks) driven by high / melody register (denser atlas + vfx soft edges)
-drive: audio
 audio_preset: high_sparkle
-global: audio speed brightness frequency size scale color bands strip
+global: audio speed brightness frequency size color bands
 resolution: 48
-user_colors: 1
-needs_frequency: true
 slider: particle_amount 0 100 50 unit pct | Particle amount: | Density of the note sparkle cloud (0 = soft hull only).
 slider: turbulence 0 100 45 unit pct | Turbulence: | Spiral / curl motion on the particle cloud.
 slider: hull_size 12 85 35 unit pct | Hull size: | Radius of the soft shell the particles cling to (scales with zone).

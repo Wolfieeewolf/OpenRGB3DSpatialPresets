@@ -4,7 +4,7 @@ class: RotatingConeSpotlights
 category: Volume
 description: Soft searchlight cones on floor, ceiling, walls, or center (denser atlas + vfx soft edges)
 instances: 1
-global: speed brightness frequency size scale fps color surface position strip bands count
+global: speed brightness frequency size fps color surface bands count
 resolution: 48
 combo: cone_spot_surface | Aim:
 option: Center | Spatial Anchor occupancy mid-plane.

@@ -2,8 +2,7 @@ name: Particle Drift
 class: shader_field_particle_drift
 category: Shader Field
 description: Glowing dust that floats by at two depths
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #D0E8FF #FFFFFF
 param: zoom
 param: contrast

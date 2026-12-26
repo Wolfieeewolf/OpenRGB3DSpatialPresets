@@ -2,8 +2,7 @@ name: Rainbow Drip
 class: shader_field_rainbow_drip
 category: Shader Field
 description: Drops of colour that run down in columns and leave a tail
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #40E0FF #FFFFFF
 param: zoom
 param: contrast

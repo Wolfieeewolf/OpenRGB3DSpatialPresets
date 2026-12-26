@@ -2,8 +2,7 @@ name: Soft Tunnel
 class: shader_field_soft_tunnel
 category: Shader Field
 description: Soft dive tunnel with traveling rings (Wash / Density / look sliders; vfx colour)
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #40E0FF #FFFFFF
 param: zoom
 param: contrast

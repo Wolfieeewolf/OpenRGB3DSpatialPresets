@@ -3,9 +3,8 @@ name: Surface Ambient
 class: SurfaceAmbient
 category: Volume
 description: The room's own walls, floor and ceiling become fire, water, slime, lava, embers, ocean or steam
-global: speed brightness frequency detail size scale fps color surface position strip bands thickness
+global: speed brightness frequency detail size fps color surface bands thickness
 resolution: 48
-user_colors: 1
 sample: room
 combo: style 1 | Preset:
 option: None (use Motion + colors) | Custom: pick Motion and use Colors and Patterns.

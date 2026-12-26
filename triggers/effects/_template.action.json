@@ -42,7 +42,6 @@
           // type/effect: stem of a library/packs/blocks/**/*.fx file
           //   basic:  solid, fade, pulse, wipe, chase, wave, ...
           //   volume: burst, ripple, spherewipe, noise3d, ...
-          "type": "burst",
           "effect": "burst",
 
           // --- Timing within the pack ----------------------------------------

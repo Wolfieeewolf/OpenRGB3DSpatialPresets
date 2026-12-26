@@ -12,7 +12,7 @@ icon: rect 0.42 0.18 0.16 0.64
 
 # Playback
 space: axis
-knobs: speed direction pulse
+knobs: direction pulse
 
 # Effect
 t = fmod(time_ms * 0.001 * max(0.05, speed), 2)

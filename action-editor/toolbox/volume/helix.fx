@@ -11,7 +11,7 @@ icon: arc 0.16 0.42 0.68 0.42 180 180
 
 # Playback
 space: world
-knobs: speed direction pulse
+knobs: direction pulse
 
 # Effect
 along = sample_axis()

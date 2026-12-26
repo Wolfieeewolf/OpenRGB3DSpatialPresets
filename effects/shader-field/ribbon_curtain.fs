@@ -2,8 +2,7 @@ name: Ribbon Curtain
 class: shader_field_ribbon_curtain
 category: Shader Field
 description: Vertical flowing ribbons like a light curtain (Wash / Density / look sliders; vfx colour)
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #60FFD0 #FF80E0
 param: zoom
 param: contrast

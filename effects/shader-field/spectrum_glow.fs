@@ -2,8 +2,7 @@ name: Checker Drift
 class: shader_field_spectrum_glow
 category: Shader Field
 description: Moving checker lattice with drifting glow (Wash / Density / look sliders; vfx colour)
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #40E0FF #FFFFFF
 param: zoom
 param: contrast

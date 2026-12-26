@@ -2,8 +2,7 @@ name: Ember Field
 class: shader_field_ember_field
 category: Shader Field
 description: Expanding fire rings with warm ember falloff (Wash / Density / look sliders; vfx colour)
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #40E0FF #FFFFFF
 param: zoom
 param: contrast

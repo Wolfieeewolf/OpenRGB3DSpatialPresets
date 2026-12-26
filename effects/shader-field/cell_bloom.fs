@@ -2,8 +2,7 @@ name: Cell Bloom
 class: shader_field_cell_bloom
 category: Shader Field
 description: Living cells that swell and fade, each in its own colour
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #40E0FF #FFFFFF
 param: zoom
 param: contrast

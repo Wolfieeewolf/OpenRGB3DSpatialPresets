@@ -2,8 +2,7 @@ name: Voronoi Wash
 class: shader_field_voronoi_wash
 category: Shader Field
 description: Stained glass: soft panes in a moving bright frame
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #40E0FF #FFFFFF
 param: zoom
 param: contrast

@@ -4,7 +4,7 @@ class: BouncingBall
 category: Volume
 description: Glowing balls that bounce round the room, flatten on the walls and light the floor where they land
 resolution: 48
-global: speed brightness frequency detail size scale fps color surface position strip bands count
+global: speed brightness frequency detail size fps color surface bands count
 slider: ball_size 0 140 72 unit pct | Ball size: | Sphere radius (scales with Size). 0 = off.
 slider: softness 0 160 88 unit pct | Softness: | Core / rim glow width (0 = sharpest)
 slider: trail 0 100 40 unit pct | Trail: | Motion streak behind each ball (0 = off)

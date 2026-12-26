@@ -4,7 +4,7 @@ class: DNAHelix
 category: Volume
 description: Soft double helix that stays readable on sparse LED grids (denser atlas + vfx soft edges)
 resolution: 48
-global: speed brightness frequency detail size scale fps color surface position strip bands
+global: speed brightness frequency detail size fps color surface bands
 rainbow: true
 pattern_label: Look:
 pattern_key: dna_helix_shape

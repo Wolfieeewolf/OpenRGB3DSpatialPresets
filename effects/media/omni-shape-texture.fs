@@ -4,10 +4,8 @@ class: OmniShapeTexture
 category: Media
 description: Image or GIF mapped onto a crisp 3D shape envelope at the effect origin. Morph blends to the next shape. Spin rotates the mapping; Scroll / Warp / Phase drive UV motion. For GIFs, Speed is frames per second (0 = frozen). (denser atlas + vfx soft edges)
 media_layout: omni
-global: media speed brightness frequency size scale bands
+global: media speed brightness frequency size bands
 resolution: 48
-needs_frequency: true
-user_colors: 0
 combo: base_shape 0 | Shape:
 option: Sphere | Round ball shell.
 option: Cube | Axis-aligned cube with hard faces.

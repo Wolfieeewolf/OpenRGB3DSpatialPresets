@@ -2,8 +2,7 @@ name: Zigzag Bands
 class: shader_field_zigzag_bands
 category: Shader Field
 description: Diagonal zigzag bands marching across the plane (Wash / Density / look sliders; vfx colour)
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #FF9060 #60D0FF
 param: zoom
 param: contrast

@@ -12,7 +12,7 @@ icon: ellipse 0.5 0.46 0.4 0.4
 
 # Playback
 space: world
-knobs: speed pulse
+knobs: pulse
 
 # Effect
 rad = clamp(pulse * 0.5, 0.1, 0.35)

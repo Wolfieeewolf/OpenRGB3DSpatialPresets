@@ -16,7 +16,7 @@ icon: ellipse 0.38 0.38 0.24 0.24
 
 # Playback
 space: world
-knobs: speed pulse
+knobs: pulse
 
 # Effect
 edge = clamp(pulse, 0.06, 0.45)

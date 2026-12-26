@@ -2,8 +2,7 @@ name: Star Sparkle
 class: shader_field_star_sparkle
 category: Shader Field
 description: Twinkling stars with a cross of light, in new places each time
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #D9E6FF #FFFFFF
 param: zoom
 param: contrast

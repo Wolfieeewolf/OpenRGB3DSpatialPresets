@@ -15,7 +15,7 @@ icon: rect 0.68 0.45 0.14 0.45
 
 # Playback
 space: world
-knobs: speed direction
+knobs: direction
 
 # Effect
 along = sample_axis()

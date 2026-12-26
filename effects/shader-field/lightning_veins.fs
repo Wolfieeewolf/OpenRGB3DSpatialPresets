@@ -2,8 +2,7 @@ name: Lightning Veins
 class: shader_field_lightning_veins
 category: Shader Field
 description: Forked bolts that strike down the plane and glow out
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #AACCFF #FFFFFF
 param: zoom
 param: contrast

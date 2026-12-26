@@ -2,8 +2,7 @@ name: Pulse Starburst
 class: shader_field_pulse_starburst
 category: Shader Field
 description: Radial starburst rays with a breathing pulse (Wash / Density / look sliders; vfx colour)
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #FFCC66 #FFFFFF
 param: zoom
 param: contrast

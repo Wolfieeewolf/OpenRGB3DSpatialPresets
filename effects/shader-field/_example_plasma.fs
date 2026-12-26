@@ -2,8 +2,7 @@ name: Example plasma
 class: shader_field_example_plasma
 category: Shader Field
 description: Example Shader Field with header-driven Colors and sliders (spatialMain) (Wash / Density / look sliders; vfx colour)
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #40A0FF
 param: zoom
 param: contrast

@@ -1,15 +1,13 @@
 # Name
 name: Plasma
 class: Plasma
-global: speed brightness frequency detail size scale fps color surface position strip bands
+global: speed brightness frequency detail size fps color surface bands
 category: Volume
 description: Layered room plasma that stays readable on sparse LED grids (denser atlas + vfx soft edges)
 resolution: 48
 colors: 0A1A2E 0E4D6B 1FA8A0 C45CFF F0C84A FFF8E8
 finish: hex
 finish: depth
-supports_strip_colormap: true
-supports_height_bands: true
 pattern_key: pattern_type
 param: motion_clock
 param: freq_scale

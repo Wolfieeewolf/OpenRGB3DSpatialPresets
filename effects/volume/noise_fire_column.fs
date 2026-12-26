@@ -3,7 +3,7 @@ name: Noise fire column
 class: NoiseFireColumn
 category: Volume
 description: Rising fire column that fills sparse LEDs - fuel in XZ, heat along Y (denser atlas + vfx soft edges)
-global: speed brightness frequency detail size scale fps color surface position strip bands thickness
+global: speed brightness frequency detail size fps color surface bands thickness
 resolution: 40
 colors: 5C0A0A A01510 E83B00 FF7A18 F5C84A FFF5D6
 slider: fuel 0 100 62 unit pct | Fuel: | Base burn strength (mid already burns hot)

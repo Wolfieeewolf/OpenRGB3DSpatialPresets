@@ -2,8 +2,7 @@ name: Room Plasma
 class: shader_field_room_plasma
 category: Shader Field
 description: Colorful swirl (Wash / Density / look sliders; vfx colour)
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #40E0FF #FFFFFF
 param: zoom
 param: contrast

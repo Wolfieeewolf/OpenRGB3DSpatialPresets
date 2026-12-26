@@ -4,7 +4,7 @@ class: DepthTone
 category: Volume
 description: Soft hue steps across the room that stay bright on sparse LEDs (denser atlas + vfx soft edges)
 resolution: 48
-global: speed brightness frequency detail size scale fps color surface position strip bands path
+global: speed brightness frequency detail size fps color surface bands path
 combo: depth_layout | Layout:
 option: Linear (axis)
 option: From room center

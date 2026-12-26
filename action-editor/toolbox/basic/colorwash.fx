@@ -10,7 +10,7 @@ icon: round 0.08 0.08 0.84 0.84 0.12
 
 # Playback
 space: axis
-knobs: speed direction
+knobs: direction
 
 # Effect
 t = time_ms * 0.001 * max(0.05, speed) + axis * 0.35

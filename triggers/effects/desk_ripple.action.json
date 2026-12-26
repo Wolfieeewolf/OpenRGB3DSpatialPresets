@@ -13,7 +13,6 @@
       "target": { "kind": "all" },
       "clips": [
         {
-          "type": "ripple",
           "effect": "ripple",
           "start_ms": 0,
           "end_ms": 5000,

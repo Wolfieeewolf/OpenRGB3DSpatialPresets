@@ -2,8 +2,7 @@ name: Neon Space
 class: shader_field_neon_space
 category: Shader Field
 description: A glowing nebula in two colours with stars twinkling through it
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #40E0FF #FFFFFF
 param: zoom
 param: contrast

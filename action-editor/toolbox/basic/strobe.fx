@@ -12,7 +12,7 @@ icon: ellipse 0.28 0.28 0.44 0.44
 
 # Playback
 space: axis
-knobs: speed period pulse
+knobs: pulse
 
 # Effect
 spd = max(0.05, speed)

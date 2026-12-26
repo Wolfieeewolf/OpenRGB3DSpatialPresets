@@ -2,8 +2,7 @@ name: Hypno Disc
 class: shader_field_hypno_disc
 category: Shader Field
 description: Concentric hypnotic pulse rings (Wash / Density / look sliders; vfx colour)
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #FF40A0 #40E0FF
 param: zoom
 param: contrast

@@ -14,7 +14,6 @@ icon: ellipse 0.28 0.7 0.12 0.12
 
 # Playback
 space: axis
-knobs: speed period min_intensity
 
 # Effect
 spd = max(0.05, speed)

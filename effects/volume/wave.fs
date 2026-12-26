@@ -3,7 +3,7 @@ name: Wave
 class: Wave
 category: Volume
 description: Soft traveling room wave that stays lit on sparse LED grids (denser atlas + vfx soft edges)
-global: speed brightness frequency size scale fps color surface position strip bands thickness edge
+global: speed brightness frequency size fps color surface bands thickness edge
 resolution: 48
 pattern_label: Style:
 pattern_key: wave_style

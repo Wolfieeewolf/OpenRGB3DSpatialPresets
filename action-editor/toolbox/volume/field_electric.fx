@@ -16,7 +16,7 @@ icon: ellipse 0.5 0.5 0.4 0.5
 # Playback
 space: world
 shader: electric_storm
-knobs: speed pulse
+knobs: pulse
 
 # Effect
 v = field_paint()

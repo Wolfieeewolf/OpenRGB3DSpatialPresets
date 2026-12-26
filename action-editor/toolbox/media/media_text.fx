@@ -8,7 +8,7 @@ swatch: 255 220 60
 
 # Playback
 space: axis
-knobs: direction speed period media_text
+knobs: direction media_text
 
 # Effect
 # ActionMedia builtin (marquee text) — no paint script body.

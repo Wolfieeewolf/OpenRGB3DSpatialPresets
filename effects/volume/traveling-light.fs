@@ -4,7 +4,7 @@ class: TravelingLight
 category: Volume
 description: Soft traveling beams and fronts that survive sparse LED rooms (denser atlas + vfx soft edges)
 resolution: 48
-global: speed brightness frequency size@mode:0,1,2,3,4,5,7,8 scale fps color surface position path@mode:0,1,2,3,4,5,6 plane@mode:8 strip bands
+global: speed brightness frequency size@mode:0,1,2,3,4,5,7,8 fps color surface path@mode:0,1,2,3,4,5,6 plane@mode:8 bands
 pattern_label: Style:
 pattern_key: mode
 pattern: Comet

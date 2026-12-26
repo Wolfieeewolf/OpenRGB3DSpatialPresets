@@ -4,7 +4,7 @@ class: GridKit
 category: Volume
 description: Scanner lasers, a hologram cube, roaming boxes, a Rubik cube, a plasma orb, hyperspace and lightning for 3D LED rooms (denser atlas + vfx soft edges)
 resolution: 48
-global: speed brightness frequency detail size scale fps color surface position strip bands path@mode:0,1,2,4,5,6 thickness
+global: speed brightness frequency detail size fps color surface bands path@mode:0,1,2,4,5,6 thickness
 pattern_label: Mode:
 pattern_key: mode
 pattern: Scanner Laser

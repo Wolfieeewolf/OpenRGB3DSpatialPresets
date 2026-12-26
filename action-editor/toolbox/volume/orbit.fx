@@ -13,7 +13,7 @@ icon: ellipse 0.7 0.42 0.18 0.18
 
 # Playback
 space: world
-knobs: speed direction pulse
+knobs: direction pulse
 
 # Effect
 ux = axis_x()

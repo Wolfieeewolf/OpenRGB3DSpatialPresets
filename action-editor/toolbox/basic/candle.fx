@@ -12,7 +12,6 @@ icon: ellipse 0.40 0.42 0.2 0.28
 
 # Playback
 space: axis
-knobs: min_intensity
 
 # Effect
 # time_ms (continuous when playing) - local_ms jumped on pack loop seams.

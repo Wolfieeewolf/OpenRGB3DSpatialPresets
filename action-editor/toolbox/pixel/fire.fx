@@ -12,7 +12,6 @@ icon: round 0.52 0.32 0.22 0.54 0.1
 
 # Playback
 space: world
-knobs: speed
 
 # Effect
 # Continuous time - progress wrap made the whole field jump on loop seams.

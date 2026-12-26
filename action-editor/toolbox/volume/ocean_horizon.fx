@@ -12,7 +12,7 @@ icon: round 0.08 0.08 0.84 0.42 0.08
 
 # Playback
 space: world
-knobs: speed pulse
+knobs: pulse
 
 # Effect
 t = time_ms * 0.001 * max(0.15, speed)

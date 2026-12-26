@@ -64,7 +64,7 @@ Before submitting content changes, run the smoke test:
 python scripts/smoke_presets.py
 ```
 
-Add `--compile-glsl` to compile every shader as well (requires `moderngl`). After changing controller presets, regenerate the catalog:
+Add `--compile-glsl` to compile every shader as well (needs `qsb` from Qt 6 Shader Tools and the plugin's source). After changing controller presets, regenerate the catalog:
 
 ```text
 python scripts/generate_preset_catalog.py

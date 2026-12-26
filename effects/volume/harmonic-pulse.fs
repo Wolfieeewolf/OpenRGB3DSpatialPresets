@@ -4,7 +4,7 @@ class: HarmonicPulse
 category: Volume
 description: Soft room-wide harmonic pulse readable on sparse LED grids (denser atlas + vfx soft edges)
 resolution: 48
-global: speed brightness frequency detail size scale fps color surface position strip bands
+global: speed brightness frequency detail size fps color surface bands
 pattern_index: 1
 pattern_label: Color pulse:
 pattern_key: harmonic_color_mode

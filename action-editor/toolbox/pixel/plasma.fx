@@ -14,7 +14,6 @@ icon: ellipse 0.28 0.5 0.38 0.38
 
 # Playback
 space: world
-knobs: speed
 
 # Effect
 t = time_ms * 0.001 * max(0.05, speed) * 3

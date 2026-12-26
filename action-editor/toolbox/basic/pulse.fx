@@ -10,7 +10,6 @@ icon: ellipse 0.12 0.12 0.76 0.76
 
 # Playback
 space: axis
-knobs: speed period min_intensity
 preview: pulse
 
 # Effect

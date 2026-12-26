@@ -4,7 +4,7 @@ class: PulseRing
 category: Volume
 description: Soft expanding shells that stay visible on sparse LED rooms (denser atlas + vfx soft edges)
 resolution: 48
-global: speed brightness frequency detail size scale fps color surface position strip bands thickness
+global: speed brightness frequency detail size fps color surface bands thickness
 pattern_label: Style:
 pattern_key: ring_style
 pattern: Pulse

@@ -2,13 +2,10 @@ name: Audio Strip Visualizer
 class: AudioStripVisualizer
 category: Audio
 description: Strip-first spectrum bars or scrolling spectrogram driven by Listen Role / Hz band (denser atlas + vfx soft edges)
-drive: audio
 audio_preset: spectrum
 audio_media: spectrogram
-global: audio brightness frequency size scale color strip path
+global: audio brightness frequency size color path
 resolution: 48
-user_colors: 2
-needs_frequency: true
 combo: display_mode | Display:
 option: Spectrum bars
 option: Spectrogram scroll

@@ -5,7 +5,7 @@ category: Volume
 description: Soft particles for sparse LED rooms - fireflies, snow, embers, rain that splashes, a turning disc and fireworks
 resolution: 48
 instances: 32
-global: speed brightness frequency detail size scale fps color surface position strip bands count
+global: speed brightness frequency detail size fps color surface bands count
 pattern_label: Mode:
 pattern_key: pf_mode
 pattern: Float / Fuzzy

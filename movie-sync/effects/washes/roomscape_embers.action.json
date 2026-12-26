@@ -13,7 +13,6 @@
       "target": { "kind": "all" },
       "clips": [
         {
-          "type": "field_strata",
           "effect": "field_strata",
           "start_ms": 0,
           "end_ms": 10000,
@@ -43,7 +42,6 @@
       "target": { "kind": "all" },
       "clips": [
         {
-          "type": "particle_embers",
           "effect": "particle_embers",
           "start_ms": 0,
           "end_ms": 10000,

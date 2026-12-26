@@ -10,7 +10,7 @@ icon: poly 0.08 0.5 0.32 0.18 0.68 0.82 0.92 0.5
 
 # Playback
 space: axis
-knobs: speed direction pulse
+knobs: direction pulse
 
 # Effect
 # Continuous time so forever/while_active does not hitch when progress wraps.

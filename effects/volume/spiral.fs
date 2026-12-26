@@ -1,15 +1,11 @@
 # Name
 name: Spiral
 class: Spiral
-global: speed brightness frequency detail size scale fps color surface position strip bands
+global: speed brightness frequency detail size fps color surface bands
 category: Volume
 description: Soft spinning arms and funnels that stay lit on sparse LED rooms (denser atlas + vfx soft edges)
 colors: 1A0A2E 4B1FA8 2EC4FF F05AC8 F5C84A FFF5EE
 resolution: 48
-user_colors: 6
-needs_frequency: false
-supports_strip_colormap: true
-supports_height_bands: true
 finish: hex
 pattern_key: pattern_type
 param: motion_clock

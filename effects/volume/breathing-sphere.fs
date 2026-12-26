@@ -3,7 +3,7 @@ name: Breathing Sphere
 class: BreathingSphere
 category: Volume
 description: Soft breathing shell or whole-room inhale that fills sparse LED rooms (denser atlas + vfx soft edges)
-global: speed brightness frequency detail size scale fps color surface position strip bands
+global: speed brightness frequency detail size fps color surface bands
 resolution: 48
 rainbow: true
 combo: breathing_shape | Shape:

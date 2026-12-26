@@ -2,8 +2,7 @@ name: Marble Flow
 class: shader_field_marble_flow
 category: Shader Field
 description: Soft marble veins with slow domain warp (Wash / Density / look sliders; vfx colour)
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #70A0FF #FFE0F0
 param: zoom
 param: contrast

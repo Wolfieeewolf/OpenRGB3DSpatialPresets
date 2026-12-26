@@ -12,7 +12,7 @@ icon: ellipse 0.68 0.36 0.22 0.28
 
 # Playback
 space: world
-knobs: speed direction pulse
+knobs: direction pulse
 
 # Effect
 along = sample_axis()

@@ -5,7 +5,7 @@ category: Volume
 description: Rising soap-film bubbles with gloss highlights and wobble - readable on sparse LED rooms
 resolution: 48
 instances: 18
-global: speed brightness frequency detail size scale fps color surface position strip bands count
+global: speed brightness frequency detail size fps color surface bands count
 slider: bubble_thickness 0 100 45 unit pct | Film thickness: | Soap-shell width (0 = off / invisible)
 slider: rise_speed 10 400 100 unit | Rise speed: | How fast bubbles climb
 slider: spawn_interval 20 250 95 unit | Spawn interval: | Time between launches

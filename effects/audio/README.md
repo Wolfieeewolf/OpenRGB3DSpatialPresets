@@ -1,6 +1,6 @@
 # Audio
 
-FFT-driven volumetric field effects. Each file uses `drive: audio` and `finish: audio`, binding to a Listen Role (band). All use `volumeMain(out vec4, in vec3 p01)`.
+FFT-driven volumetric field effects. Each file uses `global: audio` and `finish: audio`, binding to a Listen Role (band). All use `volumeMain(out vec4, in vec3 p01)`.
 
 Prefer `resolution: 40`–`48` and the shared `vfx*` functions for soft edges when rewriting helpers. Keep beat / spectrum math; do not paste third-party Shadertoy sources.
 

@@ -16,7 +16,6 @@ icon: rect 0.42 0.68 0.16 0.16
 
 # Playback
 space: axis
-knobs: speed
 
 # Effect
 threshold = hash_phase(xor(seed, 1597463007), 0, 1)

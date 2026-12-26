@@ -2,8 +2,7 @@ name: Oozy Flow
 class: shader_field_oozy_flow
 category: Shader Field
 description: Soft molten wash (Wash / Density / look sliders; vfx colour)
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #40E0FF #FFFFFF
 param: zoom
 param: contrast

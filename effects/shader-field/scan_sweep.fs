@@ -2,8 +2,7 @@ name: Scan Sweep
 class: shader_field_scan_sweep
 category: Shader Field
 description: A scanner beam that crosses the plane and leaves a grid glowing behind it
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #33FF88 #FFFFFF
 param: zoom
 param: contrast

@@ -12,7 +12,7 @@ icon: rect 0.06 0.22 0.44 0.56
 
 # Playback
 space: axis
-knobs: speed direction
+knobs: direction
 
 # Effect
 # progress = sweep (span × speed, no wrap) so once + speed > 1 finishes early, no restart flash

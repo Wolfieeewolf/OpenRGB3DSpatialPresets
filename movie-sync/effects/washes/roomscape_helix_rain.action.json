@@ -13,7 +13,6 @@
       "target": { "kind": "all" },
       "clips": [
         {
-          "type": "field_strata",
           "effect": "field_strata",
           "start_ms": 0,
           "end_ms": 9000,
@@ -43,7 +42,6 @@
       "target": { "kind": "all" },
       "clips": [
         {
-          "type": "particle_rain",
           "effect": "particle_rain",
           "start_ms": 0,
           "end_ms": 9000,
@@ -73,7 +71,6 @@
       "target": { "kind": "all" },
       "clips": [
         {
-          "type": "ribbon_helix",
           "effect": "ribbon_helix",
           "start_ms": 0,
           "end_ms": 9000,

@@ -2,8 +2,7 @@ name: Energy Ring
 class: shader_field_energy_ring
 category: Shader Field
 description: Expanding sci-fi ring / portal disc projected onto the room (Wash / Density / look sliders; vfx colour)
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #40E0FF #8C59FF
 param: zoom
 param: contrast

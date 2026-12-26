@@ -14,7 +14,7 @@ icon: ellipse 0.5 0.5 0.28 0.28
 # Playback
 space: world
 shader: ripple_ring
-knobs: speed pulse
+knobs: pulse
 
 # Effect
 v = field_paint()

@@ -16,7 +16,7 @@ icon: ellipse 0.5 0.55 0.7 0.45
 # Playback
 space: world
 shader: strata_wash
-knobs: speed pulse
+knobs: pulse
 
 # Effect
 v = field_paint()

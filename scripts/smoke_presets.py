@@ -4,17 +4,22 @@
 Validates FolderVolume / Shader Field headers, bans legacy GLSL, scans for
 reserved GLSL identifiers in effect bodies, and does light timeline .fx checks.
 
-Exit 0 on success. Use --compile-glsl with moderngl for optional OpenGL 4.3
-compile of volumeMain / spatialMain wrappers (skipped if moderngl missing
-unless --require-compile). The compile needs the plugin's source for its shared
-vfx* functions: ../OpenRGB3DSpatialPlugin, or --plugin <folder>.
+Exit 0 on success. --compile-glsl also compiles every shader the way the plugin
+does, with Qt's own shader compiler, qsb (part of Qt Shader Tools; --qsb <file>
+if it is not on the PATH). That needs the plugin's source for the code around an
+effect body: ../OpenRGB3DSpatialPlugin, or --plugin <folder>.
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -25,21 +30,15 @@ KNOWN_HEADER_KEYS = {
     "description",
     "section",
     "pattern",
-    "index",
-    "palette",
     "class",
     "category",
     "finish",
     "param",
     "pattern_key",
     "colors",
-    "supports_strip_colormap",
-    "supports_height_bands",
     "slider",
     "resolution",
     "rainbow",
-    "needs_frequency",
-    "user_colors",
     "pattern_label",
     "combo",
     "option",
@@ -48,8 +47,6 @@ KNOWN_HEADER_KEYS = {
     "sample",
     "flow",
     "global",
-    "media",
-    "drive",
     "audio_preset",
     "audio_media",
     "shader",
@@ -61,7 +58,7 @@ LEGACY_GLSL = re.compile(
     r"\b(texture2D|attribute|varying|gl_FragColor|ftransform|gl_TexCoord)\b"
 )
 
-# Reserved / keywords that break as identifiers under #version 410 core.
+# Reserved / keywords that break as identifiers in Core GLSL.
 # Allow layout( as a qualifier.
 RESERVED_ID = re.compile(
     r"\b(layout|packed|shared|flat|smooth|noperspective|centroid|patch|buffer|"
@@ -78,23 +75,18 @@ RESERVED_ID = re.compile(
 # one makes the two settings overwrite each other.
 RESERVED_SETTING_KEYS = {
     "speed", "brightness", "frequency", "detail", "size", "scale_value", "scale_inverted",
-    "effect_bounds_mode", "rainbow_mode", "spatial_mapping_mode", "compass_layer_spin_preset",
-    "effect_sampler_influence_centi", "effect_sampler_compass_north_offset_deg",
-    "effect_compass_discrete_zones", "intensity", "sharpness", "smoothing",
-    "sampling_resolution", "edge_profile", "edge_thickness", "glow_level", "axis_scale_x",
-    "axis_scale_y", "axis_scale_z", "rotation_yaw", "rotation_pitch", "rotation_roll",
-    "shear_xy", "shear_xz", "shear_yz", "volume_shape", "axis_scale_rotation_yaw",
-    "axis_scale_rotation_pitch", "axis_scale_rotation_roll", "colors", "fps", "path_axis",
-    "band_thickness", "edge_fade", "instance_count", "plane", "surface_mask", "offset_x",
-    "offset_y", "offset_z", "reference_mode", "global_ref_x", "global_ref_y", "global_ref_z",
-    "custom_ref_x", "custom_ref_y", "custom_ref_z", "use_custom_ref", "room_output_role",
-    "room_relay_light", "room_emitter_controllers", "room_receiver_controllers",
-    "stratum_layout_mode", "stratum_band_speed_pct", "stratum_band_tight_pct",
-    "stratum_band_phase_deg", "stratum_band_motion_kind", "stratum_band_motion_rate",
-    "strip_cmap_on", "strip_cmap_kernel", "strip_cmap_rep", "strip_cmap_unfold",
-    "strip_cmap_dir", "strip_cmap_color_from", "media_path", "tile_repeat_enabled", "audio_smoothing", "low_hz",
-    "high_hz", "falloff", "peak_boost", "drive_mode", "sustain_reject", "register_role",
-    "pulse_color_mode", "beat_wave_mode", "wave_spread", "wave_decay",
+    "effect_bounds_mode", "intensity", "sharpness", "smoothing", "sampling_resolution",
+    "axis_scale_x", "axis_scale_y", "axis_scale_z", "rotation_yaw", "rotation_pitch",
+    "rotation_roll", "shear_xy", "shear_xz", "shear_yz", "volume_shape", "colors", "fps",
+    "path_axis", "band_thickness", "edge_fade", "instance_count", "plane", "surface_mask",
+    "offset_x", "offset_y", "offset_z", "reference_mode", "custom_ref_x", "custom_ref_y",
+    "custom_ref_z", "room_output_role", "room_relay_light", "room_emitter_controllers",
+    "room_receiver_controllers", "stratum_layout_mode", "stratum_band_speed_pct",
+    "stratum_band_tight_pct", "stratum_band_phase_deg", "stratum_band_motion_kind",
+    "stratum_band_motion_rate", "strip_cmap_on", "strip_cmap_kernel", "strip_cmap_rep",
+    "strip_cmap_unfold", "strip_cmap_dir", "strip_cmap_color_from", "media_path",
+    "tile_repeat_enabled", "audio_smoothing", "low_hz", "high_hz", "falloff", "peak_boost",
+    "register_role", "pulse_color_mode", "beat_wave_mode", "wave_spread", "wave_decay",
 }
 
 
@@ -163,7 +155,7 @@ def split_fs_header_body(text: str) -> tuple[dict[str, list[str]], str, list[str
         key = trimmed[:colon].strip()
         val = trimmed[colon + 1 :].strip()
         if key not in KNOWN_HEADER_KEYS:
-            errors.append(f"unknown header key '{key}' (parser would stop before finish/param)")
+            errors.append(f"unknown header key '{key}' (the plugin ignores it)")
             body_start = i
             break
         header.setdefault(key, []).append(val)
@@ -259,8 +251,10 @@ def check_fx(path: Path, issues: list[str]) -> None:
             )
 
 
-GLSL_START = """#version 430 core
-#define KEEP_LOOP
+# What the plugin puts first: kShaderPrefix in its shared/gpu/GpuSupport.cpp.
+GLSL_START = """#version 440
+#extension GL_EXT_control_flow_attributes : enable
+#define KEEP_LOOP [[dont_unroll]]
 #define UNIFORMS(slot) layout(std140, binding = slot) uniform
 #define TEXTURE(slot) layout(binding = slot) uniform
 """
@@ -288,71 +282,54 @@ def wrapped(plugin: Path, body: str, last: str) -> list[str]:
     ]
 
 
-def first_glsl_error(error: Exception) -> str:
-    lines = [line.strip() for line in str(error).splitlines() if line.strip()]
+def first_glsl_error(text: str) -> str:
+    lines = [line.strip() for line in text.splitlines() if line.strip()]
     return next((line for line in lines if "error" in line.lower() and ":" in line), lines[0] if lines else "unknown")
 
 
-def try_compile_glsl(issues: list[str], require: bool, plugin: Path) -> None:
-    try:
-        import moderngl
-    except ImportError:
-        if require:
-            issues.append("moderngl not installed (--require-compile)")
-        else:
-            print("note: moderngl not installed; skipping --compile-glsl")
+def compile_glsl(issues: list[str], qsb: str, plugin: Path) -> None:
+    if not shutil.which(qsb):
+        issues.append(f"--compile-glsl: '{qsb}' not found (Qt Shader Tools; use --qsb)")
         return
-
     try:
         plugin_glsl(plugin, "vfx.glsl")
     except OSError as e:
-        msg = f"plugin source not found (use --plugin): {e}"
-        if require:
-            issues.append(msg)
-        else:
-            print(f"note: {msg}; skipping compile")
-        return
-
-    vert = """#version 430 core
-layout(location=0) in vec2 a_position;
-void main() { gl_Position = vec4(a_position, 0.0, 1.0); }
-"""
-
-    try:
-        ctx = moderngl.create_standalone_context(require=430)
-    except Exception as e:
-        msg = f"OpenGL 4.3 context unavailable: {e}"
-        if require:
-            issues.append(msg)
-        else:
-            print(f"note: {msg}; skipping compile")
+        issues.append(f"--compile-glsl: plugin source not found (use --plugin): {e}")
         return
 
     jobs = [(path, "volume.glsl") for f in VOLUME_FOLDERS for path in sorted((EFFECTS / f).glob("*.fs"))]
     jobs += [(path, "screen.glsl") for path in sorted((EFFECTS / "shader-field").glob("*.fs"))]
-    for path, last in jobs:
-        header, body, _ = split_fs_header_body(path.read_text(encoding="utf-8"))
-        body = resolve_shader_body(path, header, body)
-        for frag in wrapped(plugin, body, last):
-            try:
-                ctx.program(vertex_shader=vert, fragment_shader=frag)
-            except Exception as e:
-                issues.append(f"{path}: GLSL compile failed: {first_glsl_error(e)}")
+    with tempfile.TemporaryDirectory() as folder:
+
+        def compile_one(number: int, path: Path, last: str) -> list[str]:
+            header, body, _ = split_fs_header_body(path.read_text(encoding="utf-8"))
+            body = resolve_shader_body(path, header, body)
+            found = []
+            for part, frag in enumerate(wrapped(plugin, body, last)):
+                source = Path(folder) / f"{number}-{part}.frag"
+                source.write_text(frag, encoding="utf-8")
+                run = subprocess.run(
+                    [qsb, "--hlsl", "50", "--msl", "20", "-o", f"{source}.qsb", str(source)],
+                    capture_output=True, text=True, encoding="utf-8", errors="replace",
+                )
+                if run.returncode:
+                    found.append(f"{path}: GLSL compile failed: {first_glsl_error(run.stderr + run.stdout)}")
+            return found
+
+        with ThreadPoolExecutor(max_workers=max(1, (os.cpu_count() or 2) // 2)) as pool:
+            for found in pool.map(compile_one, range(len(jobs)), *zip(*jobs)):
+                issues.extend(found)
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--compile-glsl", action="store_true", help="Compile wrappers via moderngl")
-    ap.add_argument(
-        "--require-compile",
-        action="store_true",
-        help="Fail if moderngl / GL 4.3 context unavailable",
-    )
+    ap.add_argument("--compile-glsl", action="store_true", help="Also compile every shader with qsb")
+    ap.add_argument("--qsb", default="qsb", help="Qt's shader compiler, if it is not on the PATH")
     ap.add_argument(
         "--plugin",
         type=Path,
         default=ROOT.parent / "OpenRGB3DSpatialPlugin",
-        help="OpenRGB3DSpatialPlugin source folder (for the shared vfx* functions)",
+        help="OpenRGB3DSpatialPlugin source folder (for the code around an effect body)",
     )
     args = ap.parse_args()
     issues: list[str] = []
@@ -388,8 +365,8 @@ def main() -> int:
     if not movie_effects.is_dir():
         issues.append(f"missing folder {movie_effects}")
 
-    if args.compile_glsl or args.require_compile:
-        try_compile_glsl(issues, require=args.require_compile, plugin=args.plugin)
+    if args.compile_glsl:
+        compile_glsl(issues, args.qsb, args.plugin)
 
     if issues:
         print(f"FAIL ({len(issues)} issue(s)):")
@@ -400,7 +377,7 @@ def main() -> int:
     n_vol = sum(len(list((EFFECTS / f).glob("*.fs"))) for f in VOLUME_FOLDERS if (EFFECTS / f).is_dir())
     n_sf = len(list(sf.glob("*.fs"))) if sf.is_dir() else 0
     n_fx = len(list(toolbox.rglob("*.fx"))) if toolbox.is_dir() else 0
-    n_trig = len(list(trigger_effects.glob("*.action.json"))) if trigger_effects.is_dir() else 0
+    n_trig = len(list(trigger_effects.rglob("*.action.json"))) if trigger_effects.is_dir() else 0
     n_movie = len(list(movie_effects.rglob("*.action.json"))) if movie_effects.is_dir() else 0
     print(
         f"OK: {n_vol} volume/media/audio .fs, {n_sf} shader-field .fs, "

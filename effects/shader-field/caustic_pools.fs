@@ -2,8 +2,7 @@ name: Caustic Pools
 class: shader_field_caustic_pools
 category: Shader Field
 description: Slow underwater light pools (Wash / Density / look sliders; vfx colour)
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #20C8FF #E8FFF8
 param: zoom
 param: contrast

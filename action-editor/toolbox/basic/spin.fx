@@ -13,7 +13,7 @@ icon: pie 0.16 0.16 0.68 0.68 40 70
 
 # Playback
 space: axis
-knobs: speed direction pulse
+knobs: direction pulse
 axis: angle
 
 # Effect

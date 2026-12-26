@@ -5,7 +5,7 @@ category: Volume
 description: Stars, warp streaks, a black hole, tunnels and a plasma globe that fill the room
 resolution: 48
 instances: 40
-global: speed brightness frequency size scale fps color surface position strip bands count@mode:0,1,2,3,6,7,8,9
+global: speed brightness frequency size fps color surface bands count@mode:0,1,2,3,6,7,8,9
 pattern_label: Mode:
 pattern_key: mode
 pattern: Stars

@@ -15,7 +15,7 @@ icon: ellipse 0.5 0.5 0.55 0.4
 # Playback
 space: world
 shader: dual_vortex
-knobs: speed pulse
+knobs: pulse
 
 # Effect
 v = field_paint()

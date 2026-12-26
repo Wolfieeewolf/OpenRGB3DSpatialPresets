@@ -2,11 +2,9 @@ name: Audio Paint Brush
 class: AudioPaintBrush
 category: Audio
 description: Soft Lissajous ribbons driven by bass / mid / treble bands (denser atlas + vfx soft edges)
-drive: audio
 audio_preset: spectrum
-global: audio speed brightness frequency detail size scale color bands thickness
+global: audio speed brightness frequency detail size color bands thickness
 resolution: 48
-user_colors: 1
 rainbow: true
 slider: chaos 0 150 45 unit pct | Phase chaos: | Phase offset spread between ribbons.
 slider: ribbon_count 1 4 3 | Ribbons: | How many Lissajous brushes to draw.
@@ -17,7 +15,7 @@ param: audio_tboost
 param: gthickness
 param: size_audio
 param: detail_norm
-param: audio_hue_scroll
+param: hue_scroll_s
 param: cent chaos
 param: raw ribbon_count
 finish: audio

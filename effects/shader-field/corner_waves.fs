@@ -2,8 +2,7 @@ name: Corner Waves
 class: shader_field_corner_waves
 category: Shader Field
 description: Four-corner rings (Wash / Density / look sliders; vfx colour)
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #40E0FF #FFFFFF
 param: zoom
 param: contrast

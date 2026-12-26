@@ -12,7 +12,7 @@ icon: ellipse 0.72 0.36 0.2 0.26
 
 # Playback
 space: axis
-knobs: speed direction pulse
+knobs: direction pulse
 
 # Effect
 head = fmod(time_ms * 0.001 * max(0.05, speed), 1)

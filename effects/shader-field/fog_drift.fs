@@ -2,8 +2,7 @@ name: Fog Drift
 class: shader_field_fog_drift
 category: Shader Field
 description: Banks of fog that roll past and fold into each other
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #40E0FF #FFFFFF
 param: zoom
 param: contrast

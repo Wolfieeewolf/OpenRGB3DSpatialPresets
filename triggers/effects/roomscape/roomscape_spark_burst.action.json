@@ -13,7 +13,6 @@
       "target": { "kind": "all" },
       "clips": [
         {
-          "type": "field_flash",
           "effect": "field_flash",
           "start_ms": 0,
           "end_ms": 500,
@@ -43,7 +42,6 @@
       "target": { "kind": "all" },
       "clips": [
         {
-          "type": "spark_burst",
           "effect": "spark_burst",
           "start_ms": 40,
           "end_ms": 2800,

@@ -2,12 +2,9 @@ name: Audio Pulse
 class: AudioPulse
 category: Audio
 description: Beat-triggered shockwaves from the origin driven by onset detection
-drive: audio
 audio_preset: beat
-global: audio speed brightness frequency size scale color bands strip
+global: audio speed brightness frequency size color bands
 resolution: 48
-user_colors: 1
-needs_frequency: true
 slider: particle_amount 0 100 14 | Surface sparks: | Sparse spark particles on the shell (0 = smooth ring only).
 slider: onset_trigger 5 95 32 unit pct | Beat trigger: | Onset sensitivity - raise to ignore quiet hits, lower for hair trigger.
 param: audio_beat_mode

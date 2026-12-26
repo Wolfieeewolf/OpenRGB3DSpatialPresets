@@ -2,8 +2,7 @@ name: Arc Static
 class: shader_field_arc_static
 category: Shader Field
 description: Electric arcs that wander over the plane and strike again somewhere else
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #40E0FF #FFFFFF
 param: zoom
 param: contrast

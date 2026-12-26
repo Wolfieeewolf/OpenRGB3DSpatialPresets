@@ -10,7 +10,6 @@ icon: arc 0.16 0.16 0.68 0.68 30 280
 
 # Playback
 space: axis
-knobs: speed period
 
 # Effect
 spd = max(0.05, speed)

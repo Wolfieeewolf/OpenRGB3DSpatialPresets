@@ -2,8 +2,7 @@ name: Petal Spin
 class: shader_field_petal_spin
 category: Shader Field
 description: Rotating soft petals (Wash / Density / look sliders; vfx colour)
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #40E0FF #FFFFFF
 param: zoom
 param: contrast

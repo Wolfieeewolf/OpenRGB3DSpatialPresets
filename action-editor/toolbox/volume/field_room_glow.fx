@@ -14,7 +14,7 @@ icon: ellipse 0.5 0.5 0.45 0.45
 # Playback
 space: world
 shader: room_glow
-knobs: speed pulse
+knobs: pulse
 
 # Effect
 v = field_paint()

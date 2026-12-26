@@ -15,7 +15,6 @@ icon: line 0.5 0.6 0.5 0.84
 
 # Playback
 space: world
-knobs: speed
 
 # Effect
 # Role is snow flakes - not meteors.

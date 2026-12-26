@@ -16,7 +16,7 @@ icon: ellipse 0.5 0.5 0.4 0.55
 # Playback
 space: world
 ribbons: helix
-knobs: speed pulse
+knobs: pulse
 
 # Effect
 v = ribbon_paint()

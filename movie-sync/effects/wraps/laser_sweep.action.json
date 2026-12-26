@@ -13,7 +13,6 @@
       "target": { "kind": "all" },
       "clips": [
         {
-          "type": "field_strata",
           "effect": "field_strata",
           "start_ms": 0,
           "end_ms": 1800,
@@ -43,7 +42,6 @@
       "target": { "kind": "all" },
       "clips": [
         {
-          "type": "laser_sweep",
           "effect": "laser_sweep",
           "start_ms": 0,
           "end_ms": 1800,

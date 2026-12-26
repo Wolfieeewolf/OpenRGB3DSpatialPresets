@@ -2,8 +2,7 @@ name: Kaleido Fold
 class: shader_field_kaleido_fold
 category: Shader Field
 description: Mirrored kaleidoscope wedges (Wash / Density / look sliders; vfx colour)
-global: color speed brightness size scale detail frequency
-user_colors: 1
+global: color speed brightness size detail frequency
 colors: #FF66CC #40E0FF
 param: zoom
 param: contrast

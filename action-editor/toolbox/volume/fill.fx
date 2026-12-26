@@ -13,7 +13,6 @@ icon: ellipse 0.3 0.3 0.4 0.4
 
 # Playback
 space: world
-knobs: speed
 
 # Effect
 edge = 0.12

@@ -10,7 +10,6 @@ icon: round 0.16 0.22 0.68 0.56 0.12
 
 # Playback
 space: axis
-knobs: speed period
 
 # Effect
 spd = max(0.05, speed)
