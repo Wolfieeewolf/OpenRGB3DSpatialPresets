@@ -1,0 +1,39 @@
+// Movie Sync - Waves below, sky above
+{
+  "format": "openrgb3d.action",
+  "version": 5,
+  "id": "ocean_horizon",
+  "name": "Open sea",
+  "duration_ms": 12000,
+  "loop": "while_active",
+  "priority": 18,
+  "tracks": [
+    {
+      "name": "Open sea",
+      "target": { "kind": "all" },
+      "clips": [
+        {
+          "effect": "ocean_horizon",
+          "start_ms": 0,
+          "end_ms": 12000,
+          "intensity": 1.0,
+          "color": "#A0D0FF",
+          "color_from": "#001C40",
+          "color_to": "#A0D0FF",
+          "gradient": [
+            { "pos": 0.0, "color": "#001C40" },
+            { "pos": 0.25, "color": "#0070A0" },
+            { "pos": 0.5, "color": "#E0FFFF" },
+            { "pos": 0.75, "color": "#4080D0" },
+            { "pos": 1.0, "color": "#A0D0FF" }
+          ],
+          "direction": "back",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0
+        }
+      ]
+    }
+  ]
+}

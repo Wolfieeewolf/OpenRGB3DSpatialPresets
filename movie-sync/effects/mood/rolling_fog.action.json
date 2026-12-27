@@ -1,0 +1,37 @@
+// Movie Sync - Fog that creeps over the floor
+{
+  "format": "openrgb3d.action",
+  "version": 5,
+  "id": "rolling_fog",
+  "name": "Rolling fog",
+  "duration_ms": 12000,
+  "loop": "while_active",
+  "priority": 18,
+  "tracks": [
+    {
+      "name": "Rolling fog",
+      "target": { "kind": "all" },
+      "clips": [
+        {
+          "effect": "rolling_fog",
+          "start_ms": 0,
+          "end_ms": 12000,
+          "intensity": 1.0,
+          "color": "#C8E8F0",
+          "color_from": "#20384E",
+          "color_to": "#C8E8F0",
+          "gradient": [
+            { "pos": 0.0, "color": "#20384E" },
+            { "pos": 0.5, "color": "#5A8AA8" },
+            { "pos": 1.0, "color": "#C8E8F0" }
+          ],
+          "direction": "right",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0
+        }
+      ]
+    }
+  ]
+}

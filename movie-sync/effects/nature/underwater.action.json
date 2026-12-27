@@ -1,0 +1,38 @@
+// Movie Sync - Deep under water
+{
+  "format": "openrgb3d.action",
+  "version": 5,
+  "id": "underwater",
+  "name": "Underwater",
+  "duration_ms": 12000,
+  "loop": "while_active",
+  "priority": 22,
+  "tracks": [
+    {
+      "name": "Underwater",
+      "target": { "kind": "all" },
+      "clips": [
+        {
+          "effect": "underwater",
+          "start_ms": 0,
+          "end_ms": 12000,
+          "intensity": 1.0,
+          "color": "#B0FFF0",
+          "color_from": "#001E50",
+          "color_to": "#B0FFF0",
+          "gradient": [
+            { "pos": 0.0, "color": "#001E50" },
+            { "pos": 0.333, "color": "#0060A0" },
+            { "pos": 0.667, "color": "#10B0C8" },
+            { "pos": 1.0, "color": "#B0FFF0" }
+          ],
+          "direction": "right",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0
+        }
+      ]
+    }
+  ]
+}

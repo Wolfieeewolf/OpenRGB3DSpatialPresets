@@ -1,0 +1,37 @@
+// Triggers - Glowing cables that wander
+{
+  "format": "openrgb3d.action",
+  "version": 5,
+  "id": "neon_tubes",
+  "name": "Neon tubes",
+  "duration_ms": 8000,
+  "loop": "while_active",
+  "priority": 20,
+  "tracks": [
+    {
+      "name": "Neon tubes",
+      "target": { "kind": "all" },
+      "clips": [
+        {
+          "effect": "neon_cables",
+          "start_ms": 0,
+          "end_ms": 8000,
+          "intensity": 1.0,
+          "color": "#FF40A0",
+          "color_from": "#26BFFF",
+          "color_to": "#FF40A0",
+          "gradient": [
+            { "pos": 0.0, "color": "#26BFFF" },
+            { "pos": 0.5, "color": "#8040FF" },
+            { "pos": 1.0, "color": "#FF40A0" }
+          ],
+          "direction": "right",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0
+        }
+      ]
+    }
+  ]
+}

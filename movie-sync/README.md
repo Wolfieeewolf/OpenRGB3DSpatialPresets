@@ -6,7 +6,7 @@ Film player stock content. Lives next to the feature, not under Effect Library `
 movie-sync/
   catalog.json
   effects/
-    explosions|pulses|washes|wraps/
+    action|space|nature|mood/
     _template.action.json
   vlc/
   docs/
@@ -14,7 +14,7 @@ movie-sync/
 
 | Item | Role |
 |------|------|
-| Format | `openrgb3d.action` v5 (v4 still loads) |
+| Format | `openrgb3d.action` v5 |
 | Catalog | `catalog.json` (ids → packs under `effects/`) |
 | Template | `effects/_template.action.json` |
 | Looks | Action Editor → **Save for → Movie Sync** + category |

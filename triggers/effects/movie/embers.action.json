@@ -1,0 +1,38 @@
+// Triggers - Embers that whirl up
+{
+  "format": "openrgb3d.action",
+  "version": 5,
+  "id": "embers",
+  "name": "Embers",
+  "duration_ms": 10000,
+  "loop": "while_active",
+  "priority": 18,
+  "tracks": [
+    {
+      "name": "Embers",
+      "target": { "kind": "all" },
+      "clips": [
+        {
+          "effect": "particle_embers",
+          "start_ms": 0,
+          "end_ms": 10000,
+          "intensity": 1.0,
+          "color": "#FFE0A0",
+          "color_from": "#5A0C00",
+          "color_to": "#FFE0A0",
+          "gradient": [
+            { "pos": 0.0, "color": "#5A0C00" },
+            { "pos": 0.333, "color": "#E04A00" },
+            { "pos": 0.667, "color": "#FF9A30" },
+            { "pos": 1.0, "color": "#FFE0A0" }
+          ],
+          "direction": "right",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0
+        }
+      ]
+    }
+  ]
+}

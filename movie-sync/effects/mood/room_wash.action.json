@@ -1,0 +1,37 @@
+// Movie Sync - Soft light for quiet scenes
+{
+  "format": "openrgb3d.action",
+  "version": 5,
+  "id": "room_wash",
+  "name": "Room glow",
+  "duration_ms": 10000,
+  "loop": "while_active",
+  "priority": 12,
+  "tracks": [
+    {
+      "name": "Room glow",
+      "target": { "kind": "all" },
+      "clips": [
+        {
+          "effect": "field_room_glow",
+          "start_ms": 0,
+          "end_ms": 10000,
+          "intensity": 1.0,
+          "color": "#80D0FF",
+          "color_from": "#103070",
+          "color_to": "#80D0FF",
+          "gradient": [
+            { "pos": 0.0, "color": "#103070" },
+            { "pos": 0.5, "color": "#2080D0" },
+            { "pos": 1.0, "color": "#80D0FF" }
+          ],
+          "direction": "right",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0
+        }
+      ]
+    }
+  ]
+}

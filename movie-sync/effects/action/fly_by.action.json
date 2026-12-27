@@ -1,0 +1,37 @@
+// Movie Sync - A jet or a ship that roars over your head
+{
+  "format": "openrgb3d.action",
+  "version": 5,
+  "id": "fly_by",
+  "name": "Fly-by",
+  "duration_ms": 2500,
+  "loop": "once",
+  "priority": 38,
+  "tracks": [
+    {
+      "name": "Fly-by",
+      "target": { "kind": "all" },
+      "clips": [
+        {
+          "effect": "flyby",
+          "start_ms": 0,
+          "end_ms": 2500,
+          "intensity": 1.0,
+          "color": "#FFFFFF",
+          "color_from": "#2040FF",
+          "color_to": "#FFFFFF",
+          "gradient": [
+            { "pos": 0.0, "color": "#2040FF" },
+            { "pos": 0.5, "color": "#50A0FF" },
+            { "pos": 1.0, "color": "#FFFFFF" }
+          ],
+          "direction": "back",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0
+        }
+      ]
+    }
+  ]
+}

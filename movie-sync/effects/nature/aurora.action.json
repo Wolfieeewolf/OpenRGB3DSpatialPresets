@@ -1,0 +1,38 @@
+// Movie Sync - Northern lights under the ceiling
+{
+  "format": "openrgb3d.action",
+  "version": 5,
+  "id": "aurora",
+  "name": "Aurora",
+  "duration_ms": 12000,
+  "loop": "while_active",
+  "priority": 18,
+  "tracks": [
+    {
+      "name": "Aurora",
+      "target": { "kind": "all" },
+      "clips": [
+        {
+          "effect": "field_aurora",
+          "start_ms": 0,
+          "end_ms": 12000,
+          "intensity": 1.0,
+          "color": "#A040F0",
+          "color_from": "#10C060",
+          "color_to": "#A040F0",
+          "gradient": [
+            { "pos": 0.0, "color": "#10C060" },
+            { "pos": 0.333, "color": "#20FFA0" },
+            { "pos": 0.667, "color": "#30B0E0" },
+            { "pos": 1.0, "color": "#A040F0" }
+          ],
+          "direction": "right",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0
+        }
+      ]
+    }
+  ]
+}

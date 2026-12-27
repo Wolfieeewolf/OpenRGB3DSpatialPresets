@@ -1,0 +1,38 @@
+// Movie Sync - A burning ring in the air
+{
+  "format": "openrgb3d.action",
+  "version": 5,
+  "id": "portal",
+  "name": "Portal",
+  "duration_ms": 8000,
+  "loop": "while_active",
+  "priority": 30,
+  "tracks": [
+    {
+      "name": "Portal",
+      "target": { "kind": "all" },
+      "clips": [
+        {
+          "effect": "field_portal",
+          "start_ms": 0,
+          "end_ms": 8000,
+          "intensity": 1.0,
+          "color": "#FFF0C0",
+          "color_from": "#7A1400",
+          "color_to": "#FFF0C0",
+          "gradient": [
+            { "pos": 0.0, "color": "#7A1400" },
+            { "pos": 0.333, "color": "#F05000" },
+            { "pos": 0.667, "color": "#FFA030" },
+            { "pos": 1.0, "color": "#FFF0C0" }
+          ],
+          "direction": "back",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0
+        }
+      ]
+    }
+  ]
+}

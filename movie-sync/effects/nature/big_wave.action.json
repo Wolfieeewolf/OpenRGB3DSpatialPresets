@@ -1,0 +1,38 @@
+// Movie Sync - A wall of water that rolls over you
+{
+  "format": "openrgb3d.action",
+  "version": 5,
+  "id": "big_wave",
+  "name": "Big wave",
+  "duration_ms": 4000,
+  "loop": "once",
+  "priority": 38,
+  "tracks": [
+    {
+      "name": "Big wave",
+      "target": { "kind": "all" },
+      "clips": [
+        {
+          "effect": "big_wave",
+          "start_ms": 0,
+          "end_ms": 4000,
+          "intensity": 1.0,
+          "color": "#E8FFFF",
+          "color_from": "#001E46",
+          "color_to": "#E8FFFF",
+          "gradient": [
+            { "pos": 0.0, "color": "#001E46" },
+            { "pos": 0.333, "color": "#0060A8" },
+            { "pos": 0.667, "color": "#30B8E0" },
+            { "pos": 1.0, "color": "#E8FFFF" }
+          ],
+          "direction": "back",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0
+        }
+      ]
+    }
+  ]
+}

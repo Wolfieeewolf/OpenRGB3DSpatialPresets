@@ -1,0 +1,69 @@
+// Movie Sync - A fireball with a shockwave running out of it
+{
+  "format": "openrgb3d.action",
+  "version": 5,
+  "id": "explosion",
+  "name": "Explosion",
+  "duration_ms": 2600,
+  "loop": "once",
+  "priority": 40,
+  "tracks": [
+    {
+      "name": "Explosion",
+      "target": { "kind": "all" },
+      "clips": [
+        {
+          "effect": "spark_burst",
+          "start_ms": 0,
+          "end_ms": 2600,
+          "intensity": 1.0,
+          "color": "#FFF0C8",
+          "color_from": "#3A0A00",
+          "color_to": "#FFF0C8",
+          "gradient": [
+            { "pos": 0.0, "color": "#3A0A00" },
+            { "pos": 0.25, "color": "#C81E00" },
+            { "pos": 0.5, "color": "#FF5A00" },
+            { "pos": 0.75, "color": "#FFB040" },
+            { "pos": 1.0, "color": "#FFF0C8" }
+          ],
+          "direction": "right",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0
+        },
+        {
+          "effect": "field_burst",
+          "start_ms": 80,
+          "end_ms": 1300,
+          "intensity": 0.6,
+          "color": "#FFF4E0",
+          "color_from": "#FF5A00",
+          "color_to": "#FFF4E0",
+          "gradient": [
+            { "pos": 0.0, "color": "#FF5A00" },
+            { "pos": 0.5, "color": "#FFD080" },
+            { "pos": 1.0, "color": "#FFF4E0" }
+          ],
+          "direction": "right",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0,
+          "blend": "add",
+          "layer": 1
+        }
+      ],
+      "layers": [
+        {
+          "name": "Fireball"
+        },
+        {
+          "name": "Shockwave"
+        }
+      ],
+      "layers_open": true
+    }
+  ]
+}

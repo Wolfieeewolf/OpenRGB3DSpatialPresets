@@ -81,7 +81,7 @@ Restart VLC. Open with **View → OpenRGB Movie Lights**. Use **Load script...**
 
 ## Cue file
 
-Looks live under `movie-sync/effects/` (`explosions/`, `pulses/`, `washes/`, `wraps/`) and `catalog.json`.  
+Looks live under `movie-sync/effects/` (`action/`, `space/`, `nature/`, `mood/`) and `catalog.json`.
 Cue scripts reference those `effect_id`s by timestamp - they stay beside the movie, never inside OpenRGB.
 
 See `_example_sidecar.movie_sync.json` and [movie-sync-authoring.md](../docs/movie-sync-authoring.md).

@@ -16,18 +16,18 @@ Place `Movie.movie_sync.json` next to the video. Each cue's `effect_id` must exi
 movie-sync/
   catalog.json
   effects/
-    explosions/
-    pulses/
-    washes/
-    wraps/
+    action/
+    space/
+    nature/
+    mood/
   vlc/
 ```
 
-Looks use the same file format as trigger actions (`openrgb3d.action` v5; v4 still loads and rewrites):
+Looks use the same file format as trigger actions (`openrgb3d.action` v5):
 
 - `movie-sync/effects/_template.action.json`
 - `triggers/effects/_template.action.json`
 
-Tools (`.fx`): `action-editor/toolbox/`. For room depth prefer **volume** tools (`field_*`, `spark_burst`, `particle_*`, `neon_ribbon` / `ribbon_helix`) over basic `solid` / `wipe` / `pulse` - those read flat on a real LED map.
+Tools (`.fx`): `action-editor/toolbox/`. For scenes use the **Movie** section: those effects fill the room round you. The basic ones (`solid`, `wipe`, `pulse`) stay flat.
 
-Showcase packs: `triggers/effects/roomscape/` plus `movie-sync/effects/washes/roomscape_helix_rain.action.json`.
+Good ones to start from: `action/explosion`, `space/hyperspace` and `nature/thunderstorm` under `movie-sync/effects/`.

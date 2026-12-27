@@ -1,0 +1,66 @@
+// Movie Sync - Red bolts at you, blue ones back
+{
+  "format": "openrgb3d.action",
+  "version": 5,
+  "id": "laser_fight",
+  "name": "Laser fight",
+  "duration_ms": 6000,
+  "loop": "while_active",
+  "priority": 35,
+  "tracks": [
+    {
+      "name": "Laser fight",
+      "target": { "kind": "all" },
+      "clips": [
+        {
+          "effect": "laser_bolts",
+          "start_ms": 0,
+          "end_ms": 6000,
+          "intensity": 1.0,
+          "color": "#FF5030",
+          "color_from": "#FF1020",
+          "color_to": "#FF5030",
+          "gradient": [
+            { "pos": 0.0, "color": "#FF1020" },
+            { "pos": 1.0, "color": "#FF5030" }
+          ],
+          "direction": "back",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0
+        },
+        {
+          "effect": "laser_bolts",
+          "start_ms": 0,
+          "end_ms": 6000,
+          "intensity": 1.0,
+          "color": "#80C8FF",
+          "color_from": "#2060FF",
+          "color_to": "#80C8FF",
+          "gradient": [
+            { "pos": 0.0, "color": "#2060FF" },
+            { "pos": 1.0, "color": "#80C8FF" }
+          ],
+          "direction": "forward",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0,
+          "blend": "add",
+          "settings": { "many": 40 },
+          "layer": 1
+        }
+      ],
+      "layers": [
+        {
+          "name": "Theirs"
+        },
+        {
+          "name": "Yours"
+        }
+      ],
+      "layers_open": true
+    }
+  ]
+}

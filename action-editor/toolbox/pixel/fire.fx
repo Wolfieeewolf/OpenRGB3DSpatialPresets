@@ -1,6 +1,6 @@
 # Name
-name: Fire
-description: Heat rises and flickers
+name: Simple fire
+description: Heat that rises and flickers, for a strip or a single device
 section: pixel
 
 # Look
@@ -14,12 +14,12 @@ icon: round 0.52 0.32 0.22 0.54 0.1
 space: world
 
 # Effect
-# Continuous time - progress wrap made the whole field jump on loop seams.
 t = time_ms * 0.001 * max(0.05, speed)
 rise = 1 - height
-flicker = noise(nx * 4, height * 3 + t * 2.2, nz * 4)
-heat = clamp(rise * (0.4 + 0.6 * flicker) + 0.08 * flicker, 0, 1)
-if heat < 0.08
+flicker = fbm(nx * 5, height * 3 - t * 1.6, nz * 5, 3)
+flicker = smoothstep(0.25, 0.75, flicker)
+heat = clamp(rise * (0.25 + 0.95 * flicker), 0, 1)
+if heat < 0.02
 off
 end
 intensity = intensity * heat

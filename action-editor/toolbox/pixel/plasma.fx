@@ -16,9 +16,9 @@ icon: ellipse 0.28 0.5 0.38 0.38
 space: world
 
 # Effect
-t = time_ms * 0.001 * max(0.05, speed) * 3
+t = time_ms * 0.001 * max(0.05, speed)
 n = noise(nx * 2.5 + t, ny * 2.5 - t * 0.6, nz * 2.5 + t * 0.35)
 n2 = noise(nx * 5 - t * 0.5, ny * 5 + t * 0.4, nz * 5)
-field = clamp(0.5 * n + 0.5 * n2, 0, 1)
-intensity = intensity * (0.35 + 0.65 * field)
+field = smoothstep(0.25, 0.75, 0.6 * n + 0.4 * n2)
+intensity = intensity * (0.15 + 0.85 * field)
 paint(field)

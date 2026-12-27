@@ -1,0 +1,73 @@
+// Movie Sync - One fire in the middle, embers that fly up
+{
+  "format": "openrgb3d.action",
+  "version": 5,
+  "id": "campfire",
+  "name": "Campfire",
+  "duration_ms": 10000,
+  "loop": "while_active",
+  "priority": 20,
+  "tracks": [
+    {
+      "name": "Campfire",
+      "target": { "kind": "all" },
+      "clips": [
+        {
+          "effect": "movie_fire",
+          "start_ms": 0,
+          "end_ms": 10000,
+          "intensity": 0.9,
+          "color": "#FFEBC0",
+          "color_from": "#6A0600",
+          "color_to": "#FFEBC0",
+          "gradient": [
+            { "pos": 0.0, "color": "#6A0600" },
+            { "pos": 0.2, "color": "#C81E00" },
+            { "pos": 0.4, "color": "#FF4A00" },
+            { "pos": 0.6, "color": "#FF8A18" },
+            { "pos": 0.8, "color": "#FFC24A" },
+            { "pos": 1.0, "color": "#FFEBC0" }
+          ],
+          "direction": "right",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0,
+          "settings": { "around": 0, "aim": 0, "fire": 45, "embers": 30 }
+        },
+        {
+          "effect": "particle_embers",
+          "start_ms": 0,
+          "end_ms": 10000,
+          "intensity": 0.8,
+          "color": "#FFE0A0",
+          "color_from": "#5A0C00",
+          "color_to": "#FFE0A0",
+          "gradient": [
+            { "pos": 0.0, "color": "#5A0C00" },
+            { "pos": 0.333, "color": "#E04A00" },
+            { "pos": 0.667, "color": "#FF9A30" },
+            { "pos": 1.0, "color": "#FFE0A0" }
+          ],
+          "direction": "right",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0,
+          "blend": "add",
+          "settings": { "many": 35 },
+          "layer": 1
+        }
+      ],
+      "layers": [
+        {
+          "name": "Fire"
+        },
+        {
+          "name": "Embers"
+        }
+      ],
+      "layers_open": true
+    }
+  ]
+}

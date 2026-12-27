@@ -1,0 +1,38 @@
+// Movie Sync - Night blue below, warm light above
+{
+  "format": "openrgb3d.action",
+  "version": 5,
+  "id": "sunset",
+  "name": "Sunset",
+  "duration_ms": 12000,
+  "loop": "while_active",
+  "priority": 14,
+  "tracks": [
+    {
+      "name": "Sunset",
+      "target": { "kind": "all" },
+      "clips": [
+        {
+          "effect": "field_strata",
+          "start_ms": 0,
+          "end_ms": 12000,
+          "intensity": 1.0,
+          "color": "#FFD090",
+          "color_from": "#101830",
+          "color_to": "#FFD090",
+          "gradient": [
+            { "pos": 0.0, "color": "#101830" },
+            { "pos": 0.333, "color": "#204880" },
+            { "pos": 0.667, "color": "#F08040" },
+            { "pos": 1.0, "color": "#FFD090" }
+          ],
+          "direction": "right",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0
+        }
+      ]
+    }
+  ]
+}

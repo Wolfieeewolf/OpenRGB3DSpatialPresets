@@ -1,5 +1,5 @@
 # Name
-name: Scanner
+name: Back and forth
 description: A bar travels out and back
 section: pixel
 

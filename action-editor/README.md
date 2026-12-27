@@ -1,6 +1,7 @@
 # Action Editor Tools
 
-`.fx` tools under `toolbox/<section>/`.
+`.fx` tools under `toolbox/<section>/`. The ones in `movie/` are real 3D effects: each `.fx` names a shader (`.fs`)
+beside it and brings its own sliders. How to write one: the plugin's `Documentation/effect-event-maker.md`.
 
 User files (same paths the plugin writes under AppData):
 

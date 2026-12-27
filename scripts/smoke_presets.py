@@ -13,6 +13,7 @@ effect body: ../OpenRGB3DSpatialPlugin, or --plugin <folder>.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import re
 import shutil
@@ -258,14 +259,52 @@ def check_shader_field_fs(path: Path, issues: list[str]) -> None:
     check_reserved_ids(body, path, issues)
 
 
+def toolbox_shaders() -> dict[str, Path]:
+    return {path.stem: path for path in (ACTION_EDITOR / "toolbox").rglob("*.fs")}
+
+
+def fx_sliders(path: Path) -> list[str]:
+    return re.findall(r"^slider:\s*([a-z0-9_]+)", path.read_text(encoding="utf-8"), re.M)
+
+
+def check_action(path: Path, issues: list[str]) -> None:
+    """A finished action: it loads, and every effect and slider it uses is there."""
+    text = "\n".join(line for line in path.read_text(encoding="utf-8").splitlines() if not line.strip().startswith("//"))
+    try:
+        pack = json.loads(text)
+    except ValueError as e:
+        issues.append(f"{path}: {e}")
+        return
+    toolbox = {fx.stem: fx for fx in (ACTION_EDITOR / "toolbox").rglob("*.fx")}
+    for track in pack.get("tracks", []):
+        for clip in track.get("clips", []):
+            effect = clip.get("effect", "")
+            if effect not in toolbox:
+                issues.append(f"{path}: no effect '{effect}' in the toolbox")
+                continue
+            for key in clip.get("settings", {}):
+                if key not in fx_sliders(toolbox[effect]):
+                    issues.append(f"{path}: {effect} has no slider '{key}'")
+
+
 def check_fx(path: Path, issues: list[str]) -> None:
     text = path.read_text(encoding="utf-8")
     if not re.search(r"^name:\s*\S", text, re.M):
         issues.append(f"{path}: missing name:")
-    if "# Effect" not in text and not re.search(r"^# Effect", text, re.M):
-        # some files use "# Effect" section marker
-        if "paint" not in text and "off" not in text and "paint_stop" not in text:
-            issues.append(f"{path}: no effect body markers (paint/off)")
+    shader = re.search(r"^shader:\s*(\S+)\s*$", text, re.M)
+    if shader and shader.group(1) not in toolbox_shaders():
+        issues.append(f"{path}: no {shader.group(1)}.fs in the toolbox")
+    if shader and "# Effect" in text:
+        issues.append(f"{path}: an effect with a shader has no script")
+    if not shader and "paint" not in text and not path.name.startswith("media_"):
+        issues.append(f"{path}: no effect body markers (paint/off)")
+    for line in re.findall(r"^slider:\s*(.*)$", text, re.M):
+        if not re.fullmatch(r"[a-z][a-z0-9_]* \d+ \| [^|]+ \| [^|]+", line):
+            issues.append(f"{path}: slider is 'key start | Label | what it does': {line}")
+    if shader and shader.group(1) in toolbox_shaders():
+        used = set(re.findall(r"\bset_([a-z0-9_]+)", toolbox_shaders()[shader.group(1)].read_text(encoding="utf-8")))
+        if used != set(fx_sliders(path)):
+            issues.append(f"{path}: its sliders and the set_ names in {shader.group(1)}.fs differ")
     # Bare epoch as hash_byte 2nd arg (should be epoch*period like twinkle)
     for m in re.finditer(r"hash_byte\s*\(([^)]*)\)", text):
         args = [a.strip() for a in m.group(1).split(",")]
@@ -330,6 +369,7 @@ def compile_glsl(issues: list[str], qsb: str, plugin: Path) -> None:
 
     jobs = [(path, "volume.glsl") for f in VOLUME_FOLDERS for path in sorted((EFFECTS / f).glob("*.fs"))]
     jobs += [(path, "screen.glsl") for path in sorted((EFFECTS / "shader-field").glob("*.fs"))]
+    jobs += [(path, "clip.glsl") for path in sorted(toolbox_shaders().values())]
     kernels = sorted((EFFECTS / "patterns").glob("*.kernel"))
     jobs += [(path, "volume.glsl") for path in kernels]
     with tempfile.TemporaryDirectory() as folder:
@@ -341,6 +381,10 @@ def compile_glsl(issues: list[str], qsb: str, plugin: Path) -> None:
             else:
                 header, body, _ = split_fs_header_body(path.read_text(encoding="utf-8"))
                 body = resolve_shader_body(path, header, body)
+                if last == "clip.glsl":
+                    names = sorted(set(re.findall(r"\bset_[a-z0-9_]+", body)))
+                    body = plugin_glsl(plugin, last) + "".join(f"#define {n} u_params[{12 + i}]\n" for i, n in enumerate(names)) + body
+                    last = "volume.glsl"
                 if "pattern_source" in header:
                     body = with_kernel(plugin, kernels[0], body)
             found = []
@@ -405,6 +449,9 @@ def main() -> int:
     movie_effects = MOVIE_SYNC / "effects"
     if not movie_effects.is_dir():
         issues.append(f"missing folder {movie_effects}")
+
+    for path in sorted([*trigger_effects.rglob("*.action.json"), *movie_effects.rglob("*.action.json")]):
+        check_action(path, issues)
 
     if args.compile_glsl:
         compile_glsl(issues, args.qsb, args.plugin)

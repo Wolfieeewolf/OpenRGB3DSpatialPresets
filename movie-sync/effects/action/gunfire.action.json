@@ -1,0 +1,37 @@
+// Movie Sync - Keeps firing for as long as the cue lasts
+{
+  "format": "openrgb3d.action",
+  "version": 5,
+  "id": "gunfire",
+  "name": "Gunfire",
+  "duration_ms": 3000,
+  "loop": "while_active",
+  "priority": 35,
+  "tracks": [
+    {
+      "name": "Gunfire",
+      "target": { "kind": "all" },
+      "clips": [
+        {
+          "effect": "gunfire",
+          "start_ms": 0,
+          "end_ms": 3000,
+          "intensity": 1.0,
+          "color": "#FFF0D0",
+          "color_from": "#FF7A10",
+          "color_to": "#FFF0D0",
+          "gradient": [
+            { "pos": 0.0, "color": "#FF7A10" },
+            { "pos": 0.5, "color": "#FFC860" },
+            { "pos": 1.0, "color": "#FFF0D0" }
+          ],
+          "direction": "back",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0
+        }
+      ]
+    }
+  ]
+}

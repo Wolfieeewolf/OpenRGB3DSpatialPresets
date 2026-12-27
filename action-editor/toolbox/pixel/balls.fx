@@ -1,6 +1,6 @@
 # Name
 name: Balls
-description: Four glowing balls move through the room
+description: Four glowing balls that go from wall to wall
 section: pixel
 
 # Look
@@ -15,15 +15,16 @@ space: world
 knobs: pulse
 
 # Effect
-rad = clamp(pulse * 0.5, 0.1, 0.35)
-t = time_ms * 0.001 * max(0.05, speed)
+rad = clamp(pulse * 0.8, 0.25, 0.55)
+t = time_ms * 0.00035 * max(0.05, speed)
 best = 1
+which = 0
 i = 0
 while i < 4
 ph = i / 4
-cx = 0.5 + 0.38 * sin((t + ph) * 6.2831853)
-cy = 0.5 + 0.38 * cos((t * 1.2 + ph) * 6.2831853)
-cz = 0.5 + 0.38 * sin((t * 0.85 + ph * 1.7) * 6.2831853)
+cx = 0.5 + 0.5 * sin((t + ph) * 6.2831853)
+cy = 0.5 + 0.5 * cos((t * 1.2 + ph) * 6.2831853)
+cz = 0.5 + 0.5 * sin((t * 0.85 + ph * 1.7) * 6.2831853)
 ddx = nx - cx
 ddy = ny - cy
 ddz = nz - cz
@@ -38,11 +39,15 @@ end
 if span_z <= eps
 ddz = 0
 end
-best = min(best, sqrt(ddx * ddx + ddy * ddy + ddz * ddz))
+far = sqrt(ddx * ddx + ddy * ddy + ddz * ddz)
+if far < best
+best = far
+which = ph
+end
 i = i + 1
 end
 if best > rad
 off
 end
-intensity = intensity * (1 - best / rad)
-paint(t - floor(t))
+intensity = intensity * smoothstep(rad, rad * 0.25, best)
+paint(which + 0.125)

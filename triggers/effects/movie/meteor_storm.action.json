@@ -1,0 +1,38 @@
+// Triggers - Rocks that hit the floor
+{
+  "format": "openrgb3d.action",
+  "version": 5,
+  "id": "meteor_storm",
+  "name": "Meteor storm",
+  "duration_ms": 8000,
+  "loop": "while_active",
+  "priority": 25,
+  "tracks": [
+    {
+      "name": "Meteor storm",
+      "target": { "kind": "all" },
+      "clips": [
+        {
+          "effect": "particle_meteors",
+          "start_ms": 0,
+          "end_ms": 8000,
+          "intensity": 1.0,
+          "color": "#FFF0D0",
+          "color_from": "#501000",
+          "color_to": "#FFF0D0",
+          "gradient": [
+            { "pos": 0.0, "color": "#501000" },
+            { "pos": 0.333, "color": "#E03800" },
+            { "pos": 0.667, "color": "#FF9020" },
+            { "pos": 1.0, "color": "#FFF0D0" }
+          ],
+          "direction": "right",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0
+        }
+      ]
+    }
+  ]
+}

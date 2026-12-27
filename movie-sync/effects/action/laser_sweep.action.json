@@ -1,0 +1,37 @@
+// Movie Sync - A sheet of light through the room
+{
+  "format": "openrgb3d.action",
+  "version": 5,
+  "id": "laser_sweep",
+  "name": "Laser sweep",
+  "duration_ms": 2000,
+  "loop": "once",
+  "priority": 30,
+  "tracks": [
+    {
+      "name": "Laser sweep",
+      "target": { "kind": "all" },
+      "clips": [
+        {
+          "effect": "laser_sweep",
+          "start_ms": 0,
+          "end_ms": 2000,
+          "intensity": 1.0,
+          "color": "#A0FFFF",
+          "color_from": "#003A60",
+          "color_to": "#A0FFFF",
+          "gradient": [
+            { "pos": 0.0, "color": "#003A60" },
+            { "pos": 0.5, "color": "#00B0E0" },
+            { "pos": 1.0, "color": "#A0FFFF" }
+          ],
+          "direction": "right",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0
+        }
+      ]
+    }
+  ]
+}

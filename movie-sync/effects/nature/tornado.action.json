@@ -1,0 +1,68 @@
+// Movie Sync - A twister, with lightning in its clouds
+{
+  "format": "openrgb3d.action",
+  "version": 5,
+  "id": "tornado",
+  "name": "Tornado",
+  "duration_ms": 10000,
+  "loop": "while_active",
+  "priority": 35,
+  "tracks": [
+    {
+      "name": "Tornado",
+      "target": { "kind": "all" },
+      "clips": [
+        {
+          "effect": "tornado",
+          "start_ms": 0,
+          "end_ms": 10000,
+          "intensity": 1.0,
+          "color": "#A8BCC8",
+          "color_from": "#20262E",
+          "color_to": "#A8BCC8",
+          "gradient": [
+            { "pos": 0.0, "color": "#20262E" },
+            { "pos": 0.5, "color": "#5A6A78" },
+            { "pos": 1.0, "color": "#A8BCC8" }
+          ],
+          "direction": "right",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0
+        },
+        {
+          "effect": "field_electric",
+          "start_ms": 4000,
+          "end_ms": 8000,
+          "intensity": 0.6,
+          "color": "#EAF3FF",
+          "color_from": "#1B2A6B",
+          "color_to": "#EAF3FF",
+          "gradient": [
+            { "pos": 0.0, "color": "#1B2A6B" },
+            { "pos": 0.333, "color": "#4338CA" },
+            { "pos": 0.667, "color": "#9CC8FF" },
+            { "pos": 1.0, "color": "#EAF3FF" }
+          ],
+          "direction": "right",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0,
+          "blend": "add",
+          "layer": 1
+        }
+      ],
+      "layers": [
+        {
+          "name": "Twister"
+        },
+        {
+          "name": "Lightning"
+        }
+      ],
+      "layers_open": true
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # Name
-name: Snow
-description: Flakes fall through the volume
+name: Simple snow
+description: Flakes that fall over a strip or a single device
 section: pixel
 
 # Look
@@ -17,37 +17,26 @@ icon: line 0.5 0.6 0.5 0.84
 space: world
 
 # Effect
-# Role is snow flakes - not meteors.
-h = hash01_mix(seed, 9743197, 17)
-fall = fmod(time_ms * 0.001 * max(0.05, speed) + h, 1)
-flake_h = 1 - fall
-drift = 0.12 * sin(fall * 10 + h * 8)
-plane = nx
+u = nx
+v = nz
 if height == nx
-if span_z >= span_y
-plane = nz
-else
-plane = ny
+u = nz
+v = ny
 end
-else
-if height == ny
-if span_x >= span_z
-plane = nx
-else
-plane = nz
+if height == nz
+v = ny
 end
-else
-if span_x >= span_y
-plane = nx
-else
-plane = ny
-end
-end
-end
-fx = fmod(h + drift + 1, 1)
-d = abs(plane - fx) * 1.2 + abs(height - flake_h)
-if d > 0.16
+# Two flakes for each column of lights, each at its own pace
+one = hash01_mix(floor(u * 12), floor(v * 12), 17)
+two = hash01_mix(floor(u * 12), floor(v * 12), 91)
+t = time_ms * 0.001 * max(0.05, speed)
+fall_a = fmod(t * (0.13 + 0.12 * one) + two, 1)
+fall_b = fmod(t * (0.1 + 0.14 * two) + one + 0.45, 1)
+flake_a = gauss(height - 1 + fall_a, 0.07) * smoothstep(0, 0.1, fall_a) * smoothstep(1, 0.92, fall_a)
+flake_b = 0.6 * gauss(height - 1 + fall_b, 0.05) * smoothstep(0, 0.1, fall_b) * smoothstep(1, 0.92, fall_b)
+light = max(flake_a, flake_b)
+if light < 0.02
 off
 end
-intensity = intensity * (1 - d / 0.16)
-paint(h)
+intensity = intensity * min(1, light)
+paint(one)

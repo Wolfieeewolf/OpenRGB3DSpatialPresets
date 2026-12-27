@@ -5,72 +5,212 @@
     {
       "id": "explosion",
       "name": "Explosion",
-      "category": "explosions",
-      "action": "explosions/explosion.action.json",
+      "category": "action",
+      "action": "action/explosion.action.json",
+      "photosensitive": true
+    },
+    {
+      "id": "gunfire",
+      "name": "Gunfire",
+      "category": "action",
+      "action": "action/gunfire.action.json",
       "photosensitive": false
     },
     {
-      "id": "roomscape_meteor_storm",
-      "name": "Roomscape - Meteor storm",
-      "category": "explosions",
-      "action": "explosions/roomscape_meteor_storm.action.json",
+      "id": "laser_fight",
+      "name": "Laser fight",
+      "category": "action",
+      "action": "action/laser_fight.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "fire",
+      "name": "Fire",
+      "category": "action",
+      "action": "action/fire.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "fly_by",
+      "name": "Fly-by",
+      "category": "action",
+      "action": "action/fly_by.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "shockwave",
+      "name": "Shockwave",
+      "category": "action",
+      "action": "action/shockwave.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "police_chase",
+      "name": "Police chase",
+      "category": "action",
+      "action": "action/police_chase.action.json",
       "photosensitive": false
     },
     {
       "id": "laser_sweep",
       "name": "Laser sweep",
-      "category": "wraps",
-      "action": "wraps/laser_sweep.action.json",
-      "photosensitive": false
-    },
-    {
-      "id": "room_wash",
-      "name": "Room wash",
-      "category": "washes",
-      "action": "washes/room_wash.action.json",
-      "photosensitive": false
-    },
-    {
-      "id": "ocean_horizon",
-      "name": "Ocean horizon",
-      "category": "washes",
-      "action": "washes/ocean_horizon.action.json",
-      "photosensitive": false
-    },
-    {
-      "id": "roomscape_helix_rain",
-      "name": "Roomscape - Helix + rain",
-      "category": "washes",
-      "action": "washes/roomscape_helix_rain.action.json",
-      "photosensitive": false
-    },
-    {
-      "id": "roomscape_aurora",
-      "name": "Roomscape - Aurora",
-      "category": "washes",
-      "action": "washes/roomscape_aurora.action.json",
-      "photosensitive": false
-    },
-    {
-      "id": "roomscape_portal",
-      "name": "Roomscape - Portal",
-      "category": "washes",
-      "action": "washes/roomscape_portal.action.json",
-      "photosensitive": false
-    },
-    {
-      "id": "roomscape_embers",
-      "name": "Roomscape - Embers",
-      "category": "washes",
-      "action": "washes/roomscape_embers.action.json",
+      "category": "action",
+      "action": "action/laser_sweep.action.json",
       "photosensitive": false
     },
     {
       "id": "title_flash",
-      "name": "Title flash",
-      "category": "pulses",
-      "action": "pulses/title_flash.action.json",
+      "name": "White flash",
+      "category": "action",
+      "action": "action/title_flash.action.json",
       "photosensitive": true
+    },
+    {
+      "id": "camera_flashes",
+      "name": "Camera flashes",
+      "category": "action",
+      "action": "action/camera_flashes.action.json",
+      "photosensitive": true
+    },
+    {
+      "id": "hyperspace",
+      "name": "Hyperspace jump",
+      "category": "space",
+      "action": "space/hyperspace.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "hyperspace_flight",
+      "name": "Hyperspace flight",
+      "category": "space",
+      "action": "space/hyperspace_flight.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "meteor_storm",
+      "name": "Meteor storm",
+      "category": "space",
+      "action": "space/meteor_storm.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "portal",
+      "name": "Portal",
+      "category": "space",
+      "action": "space/portal.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "thunderstorm",
+      "name": "Thunderstorm",
+      "category": "nature",
+      "action": "nature/thunderstorm.action.json",
+      "photosensitive": true
+    },
+    {
+      "id": "rain",
+      "name": "Rain",
+      "category": "nature",
+      "action": "nature/rain.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "snowstorm",
+      "name": "Snowstorm",
+      "category": "nature",
+      "action": "nature/snowstorm.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "tornado",
+      "name": "Tornado",
+      "category": "nature",
+      "action": "nature/tornado.action.json",
+      "photosensitive": true
+    },
+    {
+      "id": "underwater",
+      "name": "Underwater",
+      "category": "nature",
+      "action": "nature/underwater.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "big_wave",
+      "name": "Big wave",
+      "category": "nature",
+      "action": "nature/big_wave.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "ocean_horizon",
+      "name": "Open sea",
+      "category": "nature",
+      "action": "nature/ocean_horizon.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "campfire",
+      "name": "Campfire",
+      "category": "nature",
+      "action": "nature/campfire.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "aurora",
+      "name": "Aurora",
+      "category": "nature",
+      "action": "nature/aurora.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "fireflies",
+      "name": "Fireflies",
+      "category": "nature",
+      "action": "nature/fireflies.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "heartbeat",
+      "name": "Heartbeat",
+      "category": "mood",
+      "action": "mood/heartbeat.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "rolling_fog",
+      "name": "Rolling fog",
+      "category": "mood",
+      "action": "mood/rolling_fog.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "magic",
+      "name": "Magic",
+      "category": "mood",
+      "action": "mood/magic.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "embers",
+      "name": "Embers",
+      "category": "mood",
+      "action": "mood/embers.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "room_wash",
+      "name": "Room glow",
+      "category": "mood",
+      "action": "mood/room_wash.action.json",
+      "photosensitive": false
+    },
+    {
+      "id": "sunset",
+      "name": "Sunset",
+      "category": "mood",
+      "action": "mood/sunset.action.json",
+      "photosensitive": false
     }
   ]
 }

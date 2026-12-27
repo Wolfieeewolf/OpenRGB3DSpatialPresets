@@ -1,6 +1,6 @@
 # Name
 name: Confetti
-description: Random specks pick colours from the gradient
+description: Specks in random colours glow up and fade
 section: volume
 
 # Look
@@ -26,4 +26,5 @@ if roll > density
 off
 end
 pick = hash_byte(xor(seed, 12648430), epoch * period, period, 8)
+intensity = intensity * sin(fmod(local, period) / period * 3.14159265)
 paint(pick)

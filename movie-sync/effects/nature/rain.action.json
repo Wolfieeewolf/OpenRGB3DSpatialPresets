@@ -1,0 +1,38 @@
+// Movie Sync - Rain that splashes on the floor
+{
+  "format": "openrgb3d.action",
+  "version": 5,
+  "id": "rain",
+  "name": "Rain",
+  "duration_ms": 8000,
+  "loop": "while_active",
+  "priority": 22,
+  "tracks": [
+    {
+      "name": "Rain",
+      "target": { "kind": "all" },
+      "clips": [
+        {
+          "effect": "particle_rain",
+          "start_ms": 0,
+          "end_ms": 8000,
+          "intensity": 1.0,
+          "color": "#E0F0FF",
+          "color_from": "#16305A",
+          "color_to": "#E0F0FF",
+          "gradient": [
+            { "pos": 0.0, "color": "#16305A" },
+            { "pos": 0.333, "color": "#3C78C8" },
+            { "pos": 0.667, "color": "#8CBEFF" },
+            { "pos": 1.0, "color": "#E0F0FF" }
+          ],
+          "direction": "right",
+          "axis_space": "room",
+          "axis_mode": "preset",
+          "speed": 1.0,
+          "effect_size": 1.0
+        }
+      ]
+    }
+  ]
+}
