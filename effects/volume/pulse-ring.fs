@@ -15,6 +15,20 @@ pattern: Radial Rainbow | All colours round the middle, turning, with soft waves
 pattern: Shockwave | A blast swells and its front rolls out over the room, with sparks riding on it.
 pattern: Ripples | Drops land on your lights and walls, and their rings cross each other.
 pattern: Gyroscope | Big rings that turn all the way round you, with a light racing along each.
+combo: ring_way 0 @ring_style:0,1 | Direction: | Which way the rings run
+option: Outwards | From the middle to the walls.
+option: Inwards | From the walls to the middle.
+option: Back and forth | Out, and back in again.
+option: Floor to ceiling
+option: Ceiling to floor
+option: Left to right
+option: Right to left
+option: Front to back
+option: Back to front
+combo: ring_play 0 @ring_style:2,3,4 | Direction: | Which way it plays
+option: As made
+option: Backwards | Blasts and ripples run back together, hoops turn the other way.
+option: Back and forth
 combo: pulse_shape 1 @ring_style:0,1,2 | Pulse shape:
 option: Circle | Round, the same at every height.
 option: Sphere | Round in every direction.
@@ -41,6 +55,8 @@ param: turn direction_deg
 param: unit sparks
 param: unit aim
 param: unit room_light
+param: combo ring_way
+param: combo ring_play
 colors: FF3D6E FF8A2E FFD84A 35E0C8 3A7BFF
 finish: light
 
@@ -49,7 +65,16 @@ finish: light
 const float kTurn = 6.2831853;
 
 int prMode() { return int(clamp(u_params[1], 0.0, 4.0) + 0.5); }
-float prTime() { return u_params[0] * mix(1.3, 2.6, clamp(u_params[4], 0.0, 1.0)) + 20.0 * u_params[10]; }
+int prWay() { return int(clamp(u_params[14], 0.0, 8.0) + 0.5); }
+float prTime()
+{
+    float t = u_params[0] * mix(1.3, 2.6, clamp(u_params[4], 0.0, 1.0));
+    int play = int(clamp(u_params[15], 0.0, 2.0) + 0.5);
+    if(prMode() < 2) play = prWay() == 2 ? 2 : 0;
+    if(play == 1) t = -t;
+    else if(play == 2) t = 5.0 * sin(t / 5.0);
+    return t + 20.0 * u_params[10];
+}
 float prSize() { return clamp(u_params[2], 0.35, 2.5); }
 float prRand(float i, float k, float salt) { return vfxHash31(vec3(i, mod(k, 311.0), salt)); }
 float prReach() { return 0.5 * length(u_shape.xyz); }
@@ -145,6 +170,15 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         vec3 l = q - prWalk(t, 0.45 * aim) * u_shape.xyz;
         float far_ = prFar(l, shape);
         float full = reach * (shape == 1 ? 1.12 : 0.95) * sqrt(size);
+        int go = prWay();
+        if(go > 2)
+        {
+            /* From one side to the other. The shape bends the rings a little. */
+            int ax = go < 5 ? 1 : (go < 7 ? 0 : 2);
+            float along = go % 2 == 1 ? p01[ax] : 1.0 - p01[ax];
+            far_ = along * u_shape[ax] + 0.22 * far_;
+            full = (u_shape[ax] + 0.22 * full) * sqrt(size);
+        }
         float dark = hole * reach * 0.85;
         float open = smoothstep(dark - 0.5 * wide, dark + 0.5 * wide, far_ + (hole < 0.01 ? wide : 0.0));
         float there = open * mix(0.10, 1.0, wall);
@@ -156,7 +190,8 @@ void volumeMain(out vec4 out_color, in vec3 p01)
                 float clock = 0.13 * t + 5.0 + float(i) / 3.0;
                 float e = fract(clock);
                 float which = 3.0 * floor(clock) + float(i);
-                float off = far_ - (dark + e * (full - dark) * 1.15);
+                float off = far_ - (dark + (go == 1 ? 1.0 - e : e) * (full - dark) * 1.15);
+                if(go == 1) off = -off;
                 float band = exp(-pow(off / (off > 0.0 ? 0.55 * wide : wide), 2.0));
                 float tail = off < 0.0 ? 0.30 * exp(off / (0.24 * reach)) : 0.0;
                 float ease = smoothstep(0.0, 0.10, e) * smoothstep(1.0, 0.82, e);
@@ -168,7 +203,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         else
         {
             float round_ = atan(l.z, l.x) / kTurn + 0.05 * t + u_params[10];
-            float wave = 0.5 + 0.5 * cos(kTurn * (far_ / (mix(0.78, 0.36, fine) * full) - 0.17 * t));
+            float wave = 0.5 + 0.5 * cos(kTurn * (far_ / (mix(0.78, 0.36, fine) * full) + (go == 1 ? 0.17 : -0.17) * t));
             float v = (0.12 + 0.58 * pow(wave, mix(4.0, 1.2, thick))) * there;
             vfxAddLight(sum, v, vfxLoop01(2.0 * round_ + 0.25 * far_ / full));
             white = 0.10 * pow(wave, 6.0) * there;

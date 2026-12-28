@@ -14,6 +14,16 @@ pattern: Star flight | A calm flight between the stars.
 pattern: Black hole | Glowing gas swirls round your room and falls into the dark hole in front of you.
 pattern: Wormhole | A tube of rings and twisted strands that bends as you race through it.
 pattern: Starry night | Stars twinkle all round you, the Milky Way hangs above and now and then a star falls.
+combo: heading 0 @mode:0,1,2,3,4 | Fly towards: | Where the point is that you fly to
+option: Front wall
+option: Back wall
+option: Left wall
+option: Right wall
+option: Ceiling
+option: Floor
+combo: flight 0 @mode:0,1,2,3,4 | Flight:
+option: Forwards
+option: Backwards | You fly away from it, and everything runs the other way.
 slider: jumps 0 100 50 unit pct @mode:0 | Jumps: | How often you jump (0 = long flights, 100 = one after the other)
 slider: streaks 0 100 65 unit pct | Stars: | How many stars and streaks fly past
 slider: tunnel 0 100 65 unit pct @mode:0,1,3,4,5 | Tunnel and gas: | How strongly the tunnel, the gas or the Milky Way glows (0 = only stars)
@@ -33,11 +43,13 @@ param: unit twist
 param: unit ahead
 param: unit aim
 param: unit room_light
+param: combo heading
+param: combo flight
 colors: 0A1A8A 1F4DFF 3F8CFF 78BEFF BCE2FF
 finish: light
 
 # Effect
-/* Everything flies out of one point in the front wall. A place is known by the way it lies from there (its lane)
+/* Everything flies out of one point in the wall ahead. A place is known by the way it lies from there (its lane)
    and how far off it is: along a lane, stars come out towards you. That fills a flat wall of lights, a keyboard
    and a whole room alike. Measured in true proportions. */
 const float kTau = 6.2831853;
@@ -58,7 +70,7 @@ struct Flight
     float way;   /* 1 = things come out towards you, -1 = they fall in */
 };
 
-Flight hyFlight()
+Flight hyForwards()
 {
     const float kSlow = 0.16;
     const float kFast = 0.95;
@@ -83,6 +95,17 @@ Flight hyFlight()
     float since = s - calm - kUp * 0.75;
     float burst = smoothstep(0.0, 0.5, since) * exp(-max(since - 0.5, 0.0) * 1.5);
     return Flight(far, hyRamp(up) - hyRamp(down), burst, 1.0);
+}
+
+Flight hyFlight()
+{
+    Flight f = hyForwards();
+    if(u_params[13] > 0.5)
+    {
+        f.far = -f.far;
+        f.way = -f.way;
+    }
+    return f;
 }
 
 /* Which lane a direction is in: a cube round the point ahead, each side cut into cells. xy = place in the cell
@@ -124,9 +147,27 @@ vec3 hyStars(vec3 way, float away, Flight f, float cells, float many, float wide
     return vec3(light, smoothstep(0.15, 0.85, vfxHash11(seed + 5.7)), hot);
 }
 
-/* The point ahead: the middle of the front wall, a little behind it. */
-float hyReach() { return 0.5 * length(vec2(max(u_shape.x, 0.2), max(u_shape.y, 0.2))); }
-vec3 hyFrom(vec3 p01) { return (p01 - vec3(0.5, 0.5, 0.0)) * u_shape.xyz / hyReach() + vec3(0.0, 0.0, 0.06); }
+/* The room as you see it when you look to the wall ahead: that wall is at z = 0, and x goes to your right. */
+int hyHeading() { return int(clamp(u_params[12], 0.0, 5.0) + 0.5); }
+vec3 hyTurned(vec3 p)
+{
+    int to = hyHeading();
+    if(to == 1) return vec3(1.0 - p.x, p.y, 1.0 - p.z);
+    if(to == 2) return vec3(1.0 - p.z, p.y, p.x);
+    if(to == 3) return vec3(p.z, p.y, 1.0 - p.x);
+    if(to == 4) return vec3(p.x, p.z, 1.0 - p.y);
+    if(to == 5) return vec3(p.x, 1.0 - p.z, p.y);
+    return p;
+}
+vec3 hyShape()
+{
+    int to = hyHeading();
+    return to < 2 ? u_shape.xyz : (to < 4 ? u_shape.zyx : u_shape.xzy);
+}
+
+/* The point ahead: the middle of that wall, a little behind it. */
+float hyReach() { return 0.5 * length(max(hyShape().xy, vec2(0.2))); }
+vec3 hyFrom(vec3 p01) { return (hyTurned(p01) - vec3(0.5, 0.5, 0.0)) * hyShape() / hyReach() + vec3(0.0, 0.0, 0.06); }
 
 /* Stars that fly right through one of your lights, a new light on each trip.
    a = the way they fly, light   b = how far along they are, place on the colours */

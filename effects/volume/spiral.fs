@@ -17,6 +17,11 @@ pattern: DNA Helix | Two strands that turn round each other, with coloured rungs
 pattern: Saw Blade | A big blade with bright teeth that turns round you.
 pattern: Swirl Circles | Simple rings that run out from the middle. Coil twists them into swirls.
 pattern: Simple Spin | Clean rays of colour that turn. Coil bends them.
+combo: spiral_way 0 | Direction: | Which way it turns and runs
+option: As made
+option: The other way | Turns the other way round.
+option: Back and forth | Turns one way, slows down and turns back.
+option: Backwards | Winds down where it wound up, and pushes out where it pulled in.
 combo: dna_helix_shape 0 @pattern_type:4 | Look:
 option: Classic helix
 option: Thick rope
@@ -49,6 +54,7 @@ param: unit dna_helix_rung_pct
 param: unit dust
 param: unit aim
 param: unit room_light
+param: combo spiral_way
 colors: 4B1FA8 2E6BFF 2EC4FF F05AC8 F5A84A
 finish: light
 
@@ -56,7 +62,15 @@ finish: light
 const float kTurn = 6.2831853;
 
 int spMode() { return int(clamp(u_params[1], 0.0, 7.0) + 0.5); }
-float spTime() { return u_params[0] * mix(1.3, 2.6, clamp(u_params[4], 0.0, 1.0)); }
+int spWay() { return int(clamp(u_params[17], 0.0, 3.0) + 0.5); }
+float spTime()
+{
+    float t = u_params[0] * mix(1.3, 2.6, clamp(u_params[4], 0.0, 1.0));
+    return spWay() == 2 ? 5.0 * sin(t / 5.0) : (spWay() == 3 ? -t : t);
+}
+/* The other way: the whole look in a mirror. In and out are the same step. */
+vec3 spMirror(vec3 p) { return spWay() == 1 ? vec3(1.0 - p.x, p.yz) : p; }
+vec3 spLight(float r) { return spMirror(vfxLightPlace(r)); }
 float spSize() { return clamp(u_params[2], 0.35, 2.5); }
 float spArms() { return floor(clamp(u_params[7], 1.0, 8.0) + 0.5); }
 float spRand(float i, float salt) { return vfxHash21(vec2(i, salt)); }
@@ -72,12 +86,12 @@ vec3 spWalk(float t, float pull)
     if(u_light_count <= 0 || pull <= 0.0) return middle;
     float s = t * 0.10 + 5.0;
     float j = floor(s);
-    vec3 now = vfxLightPlace(vfxHash11(mod(j, 311.0) + 0.7));
-    vec3 next = vfxLightPlace(vfxHash11(mod(j + 1.0, 311.0) + 0.7));
+    vec3 now = spLight(vfxHash11(mod(j, 311.0) + 0.7));
+    vec3 next = spLight(vfxHash11(mod(j + 1.0, 311.0) + 0.7));
     return mix(middle, mix(now, next, smoothstep(0.30, 1.0, s - j)), pull);
 }
 
-void particleMain(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
+void spParticle(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
 {
     a = b = c = d = vec4(0.0);
     int mode = spMode();
@@ -112,7 +126,7 @@ void particleMain(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
             float which = floor(spRand(n, 45.0) * kCoils);
             float clock = t * mix(0.10, 0.16, spRand(which, 46.0)) + spRand(which, 47.0);
             float s = fract(clock);
-            vec3 light = vfxLightPlace(spRand(which + 11.0 * mod(floor(clock), 311.0), 48.0));
+            vec3 light = spLight(spRand(which + 11.0 * mod(floor(clock), 311.0), 48.0));
             float turn = kTurn * (2.0 * u + arm / arms) - 1.25 * t;
             at = light + vec3(cos(turn), 0.0, sin(turn)) * 0.13 * size / shape;
             at.y += (u - 0.5) * 0.65 / shape.y;
@@ -238,6 +252,13 @@ void particleMain(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
     b = vec4((look == 3 ? 1.7 : 0.95) * rungs * smoothstep(0.02, 0.10, abs(across)) * sqrt(30.0 / max(count, 6.0)) * 0.7, 0.06 + 0.29 * base, 0.10, 0.0);
 }
 
+void particleMain(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
+{
+    spParticle(i, a, b, c, d);
+    a.xyz = spMirror(a.xyz);
+    c.xyz = spMirror(c.xyz);
+}
+
 void volumeMain(out vec4 out_color, in vec3 p01)
 {
     int mode = spMode();
@@ -249,7 +270,8 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     float gap = clamp(u_params[9], 0.0, 1.0);
     float aim = clamp(u_params[15], 0.0, 1.0);
     float lit = clamp(u_params[16], 0.0, 1.0);
-    vec3 q = (p01 - 0.5) * u_shape.xyz;
+    vec3 p = spMirror(p01);
+    vec3 q = (p - 0.5) * u_shape.xyz;
     vec3 off = abs(p01 - 0.5);
     vec3 to_wall = (0.5 - off) * u_shape.xyz;
     float wall = max(exp(-9.0 * min(to_wall.x, min(to_wall.y, to_wall.z))), vfxLightsNear(p01));
@@ -262,7 +284,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         vec3 heart = (spWalk(t, 0.75 * aim) - 0.5) * u_shape.xyz;
         vec2 flat_ = q.xz - heart.xz;
         float out_ = length(flat_);
-        float bend = coil * (4.2 * (p01.y - 0.5) + 2.2 * out_ / sqrt(size));
+        float bend = coil * (4.2 * (p.y - 0.5) + 2.2 * out_ / sqrt(size));
         float round_ = atan(flat_.y, flat_.x) / kTurn * arms + bend / kTurn * min(arms, 3.0) + 0.17 * t;
         float blade = floor(round_);
         float s = round_ - blade; /* 1 = the edge that leads */
@@ -273,7 +295,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         float streak = vfxNoise3(vec3(out_ * mix(5.0, 14.0, detail), q.y * mix(3.0, 9.0, detail) + 0.8 * bend, 3.0 * blade + 1.5 * s));
         v = (body * (0.45 + 0.9 * streak) + 0.55 * line) * smoothstep(0.0, 0.14, out_) * mix(0.14, 1.0, wall);
         hot = line * (0.4 + 0.6 * streak);
-        place = mod(blade, arms) / arms + 0.35 * (1.0 - s) + 0.35 * out_ + 0.25 * p01.y + 0.05 * t;
+        place = mod(blade, arms) / arms + 0.35 * (1.0 - s) + 0.35 * out_ + 0.25 * p.y + 0.05 * t;
     }
     else if(mode == 2)
     {
@@ -281,7 +303,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         vec3 ahead = vec3(0.5, 0.5, 0.0);
         if(u_light_count > 0) ahead.xy = mix(ahead.xy, spWalk(t, 1.0).xy, 0.6 * aim);
         float reach = 0.5 * length(u_shape.xy);
-        vec3 from = (p01 - ahead) * u_shape.xyz / max(reach, 0.1);
+        vec3 from = (p - ahead) * u_shape.xyz / max(reach, 0.1);
         float away = length(from.xy) + 0.65 * from.z + 0.05;
         float deep = log2(away);
         float turn = atan(from.y, from.x) / kTurn;
@@ -306,12 +328,12 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         float there = mix(0.14, 1.0, wall) * smoothstep(0.0, 0.12, out_);
         if(mode == 5)
         {
-            float round_ = turn * arms + coil * (0.9 * out_ / sqrt(size) + 0.6 * (p01.y - 0.5)) + 0.18 * t;
+            float round_ = turn * arms + coil * (0.9 * out_ / sqrt(size) + 0.6 * (p.y - 0.5)) + 0.18 * t;
             float blade = floor(round_);
             float s = round_ - blade;
             /* Teeth all the way up the edge that cuts. */
             float teeth = mix(4.0, 11.0, detail) / sqrt(size);
-            float tooth = abs(fract((out_ + 0.8 * p01.y * u_shape.y) * teeth * 0.5) * 2.0 - 1.0);
+            float tooth = abs(fract((out_ + 0.8 * p.y * u_shape.y) * teeth * 0.5) * 2.0 - 1.0);
             float edge = mix(0.90, 0.34, gap) - 0.16 * tooth;
             float soft = 0.05;
             float steel = smoothstep(edge + soft, edge - soft, s) * smoothstep(0.0, 0.08, s);
@@ -325,15 +347,15 @@ void volumeMain(out vec4 out_color, in vec3 p01)
             float rings = mix(1.4, 4.0, detail) / sqrt(size);
             float wind = floor(coil * arms + 0.5);
             float run = out_ / (0.5 * length(u_shape.xz)) * rings - 0.24 * t + turn * wind
-                      + 0.30 * coil * sin(kTurn * turn * arms + 0.5 * t + 2.0 * p01.y);
+                      + 0.30 * coil * sin(kTurn * turn * arms + 0.5 * t + 2.0 * p.y);
             float ring = pow(0.5 + 0.5 * cos(kTurn * run), mix(0.8, 6.0, gap));
             v = 0.95 * ring * mix(0.14, 1.0, wall);
             hot = 0.5 * pow(ring, 4.0);
-            place = 0.381966 * run + 0.45 * p01.y + 0.05 * t + 0.10;
+            place = 0.381966 * run + 0.45 * p.y + 0.05 * t + 0.10;
         }
         else
         {
-            float round_ = turn * arms + coil * (0.8 * out_ + 0.5 * (p01.y - 0.5)) + 0.17 * t;
+            float round_ = turn * arms + coil * (0.8 * out_ + 0.5 * (p.y - 0.5)) + 0.17 * t;
             float ray = floor(round_);
             float x = abs(round_ - ray - 0.5) / clamp(mix(0.46, 0.13, gap) * sqrt(size), 0.08, 0.48);
             v = 0.90 * exp(-pow(x, mix(1.6, 5.0, detail))) * there;

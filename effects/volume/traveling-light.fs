@@ -23,6 +23,10 @@ slider: aim 0 100 60 unit pct @mode:0,1,2,3,5 | Near your lights: | How closely 
 slider: tail 0 100 50 unit pct @mode:0,1,2,3,4,6 | Tail: | How long the tail behind each light is
 slider: sparks 0 100 60 unit pct @mode:0,1,4 | Sparks: | How many sparks it leaves behind
 slider: glow 0 100 55 unit pct @mode:5,6 | Beam in the air: | How much of the beam you see on its way to the wall
+combo: travel_way 0 @mode:0,1,3,5,6,7,8,9 | Direction: | Which way the light goes
+option: As made
+option: The other way
+option: Back and forth | One way, and then back again.
 combo: race 0 @mode:2 | Direction:
 option: Past you
 option: Side to side
@@ -56,6 +60,7 @@ param: cent front_thickness
 param: unit room_light
 param: combo race
 param: raw num_divisions
+param: combo travel_way
 colors: 1D4ED8 38BDF8 FDE68A FB923C E11D48
 finish: light
 
@@ -65,6 +70,13 @@ const float kTurn = 6.2831853;
 int tlMode() { return int(clamp(u_params[0], 0.0, 9.0) + 0.5); }
 int tlAxis() { return int(clamp(u_params[4], 0.0, 2.0) + 0.5); }
 float tlTime() { return u_params[1] * mix(1.3, 2.6, clamp(u_params[3], 0.0, 1.0)); }
+int tlWayGo() { return int(clamp(u_params[15], 0.0, 2.0) + 0.5); }
+/* How far something has come: on and on, the other way, or there and back over `far` each side. */
+float tlRun(float s, float far)
+{
+    int go = tlWayGo();
+    return go == 0 ? s : (go == 1 ? -s : far * sin(s / far));
+}
 float tlSize() { return clamp(u_params[2], 0.35, 2.5); }
 float tlTail() { return clamp(u_params[7], 0.0, 1.0); }
 float tlRand(float i, float salt) { return vfxHash21(vec2(i, salt)); }
@@ -145,7 +157,7 @@ void particleMain(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
         float tail = (mode == 0 ? 2.8 : 1.15) * mix(0.35, 1.5, tlTail());
         float s = t * (mode == 0 ? 1.35 : 0.95) - which * 1.25 + 200.0;
         float u = spark ? fract(r + s / tail) : r * r;
-        vec3 at = tlPath(s - u * tail) * u_shape.xyz;
+        vec3 at = tlPath(tlRun(s - u * tail, 6.0)) * u_shape.xyz;
         at += way * (spark ? 0.03 + 0.22 * u : 0.010 + 0.040 * u) * size;
         if(spark) at.y -= 0.12 * u * u;
         a = vec4(clamp(at / u_shape.xyz, 0.0, 1.0), (spark ? 0.015 : mix(0.060, 0.020, sqrt(u))) * size);
@@ -194,7 +206,7 @@ void particleMain(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
         float which = mod(n, 3.0);
         float tail = mix(1.0, 5.0, tlTail());
         float u = floor(n / 3.0) / 2048.0;
-        float s = t * 1.75 + 300.0 + which * 0.37 - u * tail;
+        float s = tlRun(t * 1.75 + 300.0 + which * 0.37 - u * tail, 9.0);
         float j = floor(s);
         float f = s - j;
         vec3 at = mix(tlCorner(j, 50.0 * which), tlCorner(j + 1.0, 50.0 * which), f) * u_shape.xyz + way * 0.016 * size;
@@ -267,7 +279,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
             /* A lamp on the floor in the middle, that throws its light at a place that wanders over your walls. */
             float turn = kTurn * n / 3.0 + 0.4;
             vec3 from = vec3(0.16 * cos(turn), -0.46 * u_shape.y, 0.16 * sin(turn));
-            vec3 aim = (tlPath(t * 0.46 + 100.0 + 1.551 * n) - 0.5) * u_shape.xyz;
+            vec3 aim = (tlPath(tlRun(t * 0.46, 3.0) + 100.0 + 1.551 * n) - 0.5) * u_shape.xyz;
             vec3 way = normalize(aim - from + vec3(0.0, 0.02, 0.0));
             vec3 to = q - from;
             float run = dot(to, way);
@@ -288,11 +300,14 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         vec2 flat_ = plane == 0 ? q.xz : (plane == 1 ? q.yx : q.yz);
         float depth = plane == 0 ? q.y : (plane == 1 ? q.z : q.x);
         float out_ = length(flat_);
-        float behind = fract(t * 0.20 - atan(flat_.y, flat_.x) / kTurn + 0.5) - 0.5;
+        float behind = fract(tlRun(t * 0.20, 0.5) - atan(flat_.y, flat_.x) / kTurn + 0.5) - 0.5;
+        /* The glow is on the side it comes from, and shrinks where the beam turns back. */
+        float goes = tlWayGo() == 0 ? 1.0 : (tlWayGo() == 1 ? -1.0 : cos(t * 0.40));
+        behind *= goes < 0.0 ? -1.0 : 1.0;
         v = tlBeam(behind, 0.045 * size, hot);
-        v = max(v, 0.60 * smoothstep(0.0, 0.01, behind) * exp(-behind / mix(0.03, 0.26, tlTail())));
+        v = max(v, 0.60 * abs(goes) * smoothstep(0.0, 0.01, behind) * exp(-behind / mix(0.03, 0.26, tlTail())));
         v *= (0.75 + 0.5 * vfxNoise3(q * 6.0 + t * 0.4)) * smoothstep(0.0, 0.10, out_) * mix(0.25 + 0.75 * air, 1.0, wall);
-        place = 0.9 * out_ + 0.6 * depth + 0.10 * t + 0.9 * max(behind, 0.0);
+        place = 0.9 * out_ + 0.6 * depth + 0.10 * t + 0.9 * max(behind, 0.0) * abs(goes);
         rest = 0.08;
     }
     else if(mode == 7)
@@ -314,7 +329,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
             hue = run.y;
         }
         else hue = 0.8 * pos;
-        float wave = fract(t * 0.42 - pos * crests);
+        float wave = fract(tlWayGo() == 1 ? t * 0.42 + pos * crests : tlRun(t * 0.42, 1.6) - pos * crests);
         /* A steep face and a long back, like a wave in the sea. */
         float wide = mix(0.10, 0.75, clamp(u_params[11], 0.0, 1.0)) * sqrt(size);
         float face = smoothstep(0.0, 0.10, wave);
@@ -328,7 +343,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
             float clock = 0.16 * t + 100.0;
             float turn_ = floor(clock);
             float at = shape == 4 ? p01.x : p01.y;
-            if(mod(turn_, 2.0) > 0.5) at = 1.0 - at;
+            if((mod(turn_, 2.0) > 0.5) != (tlWayGo() == 1)) at = 1.0 - at;
             float soft = 0.03 + 0.22 * clamp(u_params[11], 0.0, 1.0) * sqrt(size);
             float ahead = mix(-1.5 * soft, 1.0 + 1.5 * soft, smoothstep(0.0, 1.0, clock - turn_)) - at;
             float done = smoothstep(-soft, soft, ahead);
@@ -341,7 +356,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     else if(mode == 8)
     {
         float many = clamp(u_params[14], 2.0, 16.0);
-        float run = tlAlong(p01, ax) * many - 0.40 * t;
+        float run = tlAlong(p01, ax) * many - tlRun(0.40 * t, 1.6);
         float band = floor(run);
         float x = abs(run - band - 0.5);
         float half_ = clamp(0.27 * sqrt(size), 0.12, 0.40);
@@ -359,7 +374,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         float goes = mod(pane, 2.0) < 0.5 ? 1.0 : -1.0;
         vec3 side = tlPlace(0.0, vec2(1.0, ax == 1 ? 1.0 : 0.6), ax);
         float across = dot(p01 - 0.5, side) / sqrt(size);
-        float slide = across * 0.8 + goes * 0.24 * t + 0.29 * pane;
+        float slide = across * 0.8 + goes * tlRun(0.24 * t, 0.7) + 0.29 * pane;
         float rim = min(run - pane, pane + 1.0 - run);
         float soft = 0.06 + 0.5 * min(u_light_gap, 0.12) * many;
         /* Each pane is lit like glass: brighter at one end, a thin dark seam to the next. */

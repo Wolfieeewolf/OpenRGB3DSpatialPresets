@@ -20,8 +20,12 @@ option: Round the middle
 option: Corner to corner
 option: From the middle out
 option: The whole room at once
+combo: patterns_way 0 | Runs: | Which end it starts from
+option: Forwards
+option: Backwards | From the other end.
+option: Back and forth
 slider: patterns_repeats 1 16 4 | How many: | How many times the pattern fits along its way
-slider: patterns_direction 0 360 0 | Direction: | Turns the pattern round the room
+slider: patterns_direction 0 360 0 | Angle: | Turns the pattern round the room
 slider: aim 0 100 50 unit pct | Near your lights: | How closely the pattern fits round your lights (0 = the whole room)
 slider: room_light 0 100 50 unit pct | Room light: | How strongly it lights the rest of your walls and things
 param: motion_clock
@@ -33,6 +37,7 @@ param: raw patterns_repeats
 param: raw patterns_direction
 param: unit aim
 param: unit room_light
+param: combo patterns_way
 colors: 3A128C 4B3CFF 2E9BFF 8CE8FF F4FDFF
 finish: light
 
@@ -42,6 +47,21 @@ int ptLayout()
 {
     int chosen = int(clamp(u_params[4], 0.0, 8.0) + 0.5);
     return chosen == 0 ? 9 : chosen - 1;
+}
+
+/* The other way round: the same pattern in a mirror that lies across its way. */
+vec3 ptMirror(vec3 p, int layout_id)
+{
+    if(layout_id == 1) return vec3(p.x, 1.0 - p.y, p.z);
+    if(layout_id == 2) return vec3(p.xy, 1.0 - p.z);
+    if(layout_id == 3) return vec3(1.0 - p.x, p.y, 1.0 - p.z);
+    if(layout_id == 5) return 1.0 - p;
+    if(layout_id == 6)
+    {
+        vec3 l = p * 2.0 - 1.0;
+        return 0.5 + 0.5 * mix(vec3(-1.0), vec3(1.0), step(0.0, l)) * (1.0 - abs(l));
+    }
+    return vec3(1.0 - p.x, p.yz);
 }
 
 void volumeMain(out vec4 out_color, in vec3 p01)
@@ -63,6 +83,10 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     }
     vec3 at = clamp((p01 - low) / max(high - low, vec3(0.05)), 0.0, 1.0);
 
+    int way = int(clamp(u_params[9], 0.0, 2.0) + 0.5);
+    if(way == 2) t = 5.0 * sin(t / 5.0);
+    else if(way == 1 && ptLayout() == 7) t = -t;
+    else if(way == 1) at = ptMirror(at, ptLayout());
     float tone;
     float repeats = u_params[5] / sqrt(clamp(u_params[1], 0.35, 2.5));
     float value = kernelAt(at, ptLayout(), u_params[6], repeats, t, tone);
