@@ -16,7 +16,6 @@ Prefer `resolution: 40`–`48` and the shared `vfx*` functions for soft edges wh
 | `audio-solo.fs` | One part of the music on one controller: glow, meter, middle out, runner, sparkle |
 | `audio-sprites.fs` | Lights that move with the music: lofi, beat travel, beat dots, beat bubbles, flow |
 | `audio-stage.fs` | Bass at the floor lights, hi-hats at the ceiling lights, the rest in between |
-| `audio-strip-visualizer.fs` | Spectrum bars or scrolling spectrogram (strip-first) |
+| `audio-equalizer.fs` | A place for every pitch: bars, hills, trails, glow |
 | `bass-punch.fs` | Every kick hits the room: thump, shockwave, air push, ground crack |
 | `note-sparkle.fs` | Every note lights up: twinkles, fireflies, rising notes, halo, chord |
-| `spectrum-bars.fs` | Spectrum bar graph across the zone |
