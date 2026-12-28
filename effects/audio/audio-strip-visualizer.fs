@@ -1,10 +1,11 @@
 name: Audio Strip Visualizer
 class: AudioStripVisualizer
 category: Audio
-description: Strip-first spectrum bars or scrolling spectrogram driven by Listen Role / Hz band (denser atlas + vfx soft edges)
+description: Bars for every pitch along your strips, or a picture of the music that scrolls by
 audio_preset: spectrum
 audio_media: spectrogram
-global: audio brightness frequency size color path
+global: audio brightness color path fps
+colors: FF3D6E FF9A3C FFE45C 3CE8A0 3A8BFF A65CFF
 resolution: 48
 combo: display_mode | Display:
 option: Spectrum bars
@@ -16,8 +17,6 @@ slider: scroll_speed 0 200 50 unit pct @display_mode:1 | Scroll speed: | How fas
 param: combo display_mode
 param: path_axis
 param: combo mirror_bars
-param: size_audio
-param: audio_bar_edge
 finish: audio
 # Effect
 void volumeMain(out vec4 out_color, in vec3 p01)
@@ -25,8 +24,6 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     int display_mode = int(floor(u_params[0] + 0.5));
     int path_axis    = int(floor(u_params[1] + 0.5));
     float mirror_b   = step(0.5, u_params[2]);
-    float size_m     = max(u_params[3], 0.2);
-    float bar_edge   = max(u_params[4], 0.02);
 
     /* Frequency / column count baked in - changing these requires a host rebuild. */
     const float col_count = 64.0;
@@ -63,8 +60,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         float gate_t = clamp((level - 0.06) / 0.10, 0.0, 1.0);
         gate_t = gate_t * gate_t * (3.0 - 2.0 * gate_t);
         level = level * gate_t;
-        float edge = bar_edge / max(0.2, size_m);
-        float bt = clamp((level - disp01 + edge * 0.5) / max(edge, 0.01), 0.0, 1.0);
+        float bt = clamp((level - disp01) / 0.05 + 0.5, 0.0, 1.0);
         float bar = bt * bt * (3.0 - 2.0 * bt);
         energy = level * bar;
     }

@@ -1,62 +1,38 @@
 name: Audio Level
 class: AudioLevel
 category: Audio
-description: Rising fill surface driven by Listen Role / Hz band (denser atlas + vfx soft edges)
+description: Your room fills up with light as the music gets louder
 audio_preset: level
-global: audio speed brightness frequency detail size path bands color
+global: audio speed brightness size path fps bands color
+colors: 2ED96B FFD23A FF3B3B
 resolution: 48
-slider: wave_amount 0 50 6 unit pct | Boundary wave: | Wobble on the lit/dark boundary.
-slider: edge_soft 2 50 8 unit pct | Edge softness: | Transition thickness at the fill surface.
+speed: 40
+slider: wave_amount 0 50 12 unit pct | Waves: | How much the top of the light sloshes about.
+slider: edge_soft 2 50 12 unit pct | Edge softness: | How softly the light ends at the top.
 param: audio_fill
 param: cent wave_amount
 param: cent edge_soft
 param: path_axis
-param: size_audio
-param: audio_wave_freq
-param: ndetail
-param: speed_mul
-param: tight_mul
-param: audio_time_e
+param: size_star
+param: motion_clock
 finish: audio
 # Effect
 void volumeMain(out vec4 out_color, in vec3 p01)
 {
-    float fill_level = clamp(u_params[0], 0.0, 1.0);
-    float wave_amount = clamp(u_params[1], 0.0, 0.5);
+    float level = clamp(u_params[0], 0.0, 1.0);
     float edge = max(u_params[2], 0.01);
     int path_axis = int(floor(u_params[3] + 0.5));
-    float size_m = max(u_params[4], 0.35);
-    float wave_freq = max(u_params[5], 0.05);
-    float detail = clamp(u_params[6], 0.05, 1.0);
-    float speed_mul = max(u_params[7], 0.15);
-    float tight_mul = max(u_params[8], 0.25);
-    float time_e = u_params[9];
+    float t = u_params[5];
+    vec3 p = path_axis == 0 ? p01.xyz : (path_axis == 2 ? p01.zyx : p01.yxz); /* x is the way it fills */
 
-    float ax = p01.x;
-    float ay = p01.y;
-    float az = p01.z;
-    float axis_pos = ay;
-    float axis_other = ax;
-    if(path_axis == 0)
-    {
-        axis_pos = ax;
-        axis_other = ay;
-    }
-    else if(path_axis == 2)
-    {
-        axis_pos = az;
-        axis_other = ay;
-    }
-
-    float wave = wave_amount * (1.0 + 0.45 * fill_level) *
-        sin(time_e * 4.0 * speed_mul * wave_freq +
-            axis_other * 6.283185 * mix(0.5, 2.5, detail) * tight_mul / size_m);
-    float fill_boundary = clamp(fill_level + wave, 0.0, 1.0);
-    float edge_s = edge / max(0.35, size_m * tight_mul);
-    float intensity = clamp((fill_boundary - axis_pos) / edge_s + 0.5, 0.0, 1.0);
+    /* Waves run both ways across the top, higher when it is loud. */
+    vec2 at = p.yz * 6.2831853 / clamp(u_params[4], 0.35, 2.5);
+    float wave = 0.5 * sin(at.x + 2.6 * t) + 0.3 * sin(1.7 * at.y - 2.1 * t) + 0.2 * sin(1.3 * (at.x + at.y) + 3.4 * t);
+    float top = level * (1.0 + 0.5 * edge) + clamp(u_params[1], 0.0, 0.5) * smoothstep(0.0, 0.25, level) * (0.4 + 0.6 * level) * wave;
+    float off = (top - p.x) / edge;
+    float body = smoothstep(-0.5, 0.5, off) * smoothstep(0.0, 0.04, level);
+    float crest = exp(-off * off) * smoothstep(0.02, 0.2, level);
 
     /* A meter: the first colour at the start, the last one at the far end. */
-    float gradient = clamp(axis_pos, 0.0, 1.0);
-
-    out_color = vec4(intensity, gradient, 0.0, 1.0);
+    out_color = vec4(clamp(0.75 * body + 0.35 * crest, 0.0, 1.0), clamp(p.x, 0.0, 1.0), 0.0, 1.0);
 }

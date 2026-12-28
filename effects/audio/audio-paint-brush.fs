@@ -1,13 +1,13 @@
 name: Audio Paint Brush
 class: AudioPaintBrush
 category: Audio
-description: Soft Lissajous ribbons driven by bass / mid / treble bands (denser atlas + vfx soft edges)
+description: Ribbons of light swing through the room - the bass, the voices and the drums each pull their own way
 audio_preset: spectrum
-global: audio speed brightness frequency detail size color bands thickness
+global: audio speed brightness detail size color bands thickness fps
 resolution: 48
 rainbow: true
-slider: chaos 0 150 45 unit pct | Phase chaos: | Phase offset spread between ribbons.
-slider: ribbon_count 1 4 3 | Ribbons: | How many Lissajous brushes to draw.
+slider: chaos 0 150 45 unit pct | Phase chaos: | How far apart the ribbons swing.
+slider: ribbon_count 1 4 3 | Ribbons: | How many ribbons there are.
 param: audio_bass
 param: audio_mid_val
 param: audio_hi_val
@@ -40,7 +40,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     float n_rib = clamp(u_params[9], 1.0, 4.0);
 
     vec3 p = (p01 - 0.5) * 2.0;
-    float half_w = max(0.06, thick * mix(0.90, 0.40, detail)); /* wide enough for LEDs that sit far apart */
+    float half_w = max(max(0.10, thick * mix(1.3, 0.6, detail)), 2.0 * min(u_light_gap, 0.12)); /* wide enough for LEDs that sit far apart */
     float best = 0.0;
     float best_h = 0.0;
     float audio = max(bass, max(mid, treble));
@@ -68,7 +68,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
             float at = i == 0 ? 1.0 : clamp(dot(p - from, along) / max(dot(along, along), 1e-5), 0.0, 1.0);
             float d = i == 0 ? length(p - c) : length(p - mix(from, c, at));
             from = c;
-            float glow = softband(d, half_w * (1.0 + 0.40 * treble));
+            float glow = max(softband(d, half_w * (1.0 + 0.40 * treble)), 0.55 * exp(-d / (3.0 * half_w))); /* and its light on what is near */
             if(glow > best_seg)
             {
                 best_seg = glow;
@@ -81,7 +81,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
             best_h = vfxLoop01(2.0 * best_u + fr * 0.33 + 2.0 * hue_scroll); /* once round the ribbon */
     }
 
-    float gain = 0.45 + 0.95 * audio;
+    float gain = 0.50 + 1.10 * audio;
     float intensity = clamp(best * gain, 0.0, 1.0);
     out_color = vec4(intensity, best_h, 0.0, 1.0);
 }
