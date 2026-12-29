@@ -89,6 +89,7 @@ RESERVED_SETTING_KEYS = {
     "strip_cmap_unfold", "strip_cmap_dir", "strip_cmap_color_from", "media_path",
     "audio_smoothing", "low_hz", "high_hz", "falloff", "peak_boost",
     "register_role", "pulse_color_mode", "beat_wave_mode", "wave_spread", "wave_decay",
+    "listen_keyboard", "listen_mouse", "listen_gamepad", "press_starts", "repeat_rate_deci_hz",
 }
 
 
@@ -134,7 +135,7 @@ FINISH_VALUES = {
 }
 
 # FolderVolume categories under effects/.
-VOLUME_FOLDERS = ("volume", "audio", "media")
+VOLUME_FOLDERS = ("volume", "audio", "media", "reactive")
 EFFECTS = ROOT / "effects"
 ACTION_EDITOR = ROOT / "action-editor"
 TRIGGERS = ROOT / "triggers"
@@ -467,7 +468,7 @@ def main() -> int:
     n_trig = len(list(trigger_effects.rglob("*.action.json"))) if trigger_effects.is_dir() else 0
     n_movie = len(list(movie_effects.rglob("*.action.json"))) if movie_effects.is_dir() else 0
     print(
-        f"OK: {n_vol} volume/media/audio .fs, {n_sf} shader-field .fs, "
+        f"OK: {n_vol} volume/audio/media/reactive .fs, {n_sf} shader-field .fs, "
         f"{n_kernel} pattern kernels, "
         f"{n_fx} action-editor .fx, {n_trig} trigger actions, {n_movie} movie-sync looks"
     )
