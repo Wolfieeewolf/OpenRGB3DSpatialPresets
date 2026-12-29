@@ -5,7 +5,7 @@ category: Reactive
 description: The keys and buttons you press light up and stay a while - a glow, ink that spreads and mixes, or sparks that fly out into the room
 global: presses speed@press_look:1,2 brightness size fps color surface bands
 resolution: 48
-speed: 40
+speed: 60
 rainbow: true
 particles: 2048
 pattern_label: Mode:
@@ -14,13 +14,14 @@ pattern: Glow | Simple: what you press lights up, for as long as you hold it, an
 pattern: Ink | Every press is a drop of ink that spreads, and pushes away the ones before.
 pattern: Sparks | Sparks fly up from the key, fall and bounce on the floor.
 combo: press_colour 1 | Colours: | How the presses go through your colours
-option: Change on the way | Every press starts at another colour and runs on through the rest.
+option: Change on the way | The light runs through your colours on its way out.
 option: One each | Every press has a colour of its own.
 option: By place | Every place in the room has its colour, the light brings it out.
 slider: reach 0 100 75 unit pct @press_look:1,2 | Reach: | How far it goes. 0 is only the key, 25 the keys round it, 50 the device, 100 the whole room
+slider: colour_run 0 100 50 unit pct @press_colour:0 | Colour change: | How far through your colours the light runs on its way (0 = it keeps one colour)
 slider: sparks 4 64 40 @press_look:2 | Sparks: | How many sparks fly from one press
-slider: key_lit 0 100 35 unit pct | Key stays lit: | How long the key glows after you let go, up to ten seconds
-slider: room_light 0 100 20 unit pct | Room light: | The more you press, the more the whole room glows along (0 = dark)
+slider: key_lit 0 100 25 unit pct | Key stays lit: | How long the key glows after you let go, up to ten seconds
+slider: room_light 0 100 0 unit pct | Room light: | The more you press, the more the whole room glows along (0 = dark)
 param: pattern
 param: size_star
 param: combo press_colour
@@ -28,6 +29,7 @@ param: unit reach
 param: raw sparks
 param: unit key_lit
 param: unit room_light
+param: unit colour_run
 finish: light
 
 # Effect
@@ -48,14 +50,23 @@ float prReach(int i, float far_)
     if(far_ <= 0.5) return mix(near_, device, (far_ - 0.25) / 0.25);
     return mix(device, max(prRoom(), device), (far_ - 0.5) / 0.5);
 }
-/* The place on the colours. run: 0..1 on its way out. */
-float prHue(int how, float number, float run, vec3 p01)
+/* The place on the colours. run: 0..1 on its way out, change: how far through them that takes it. One press
+   starts just beside the last, unless each has a colour of its own. */
+float prHue(int how, float number, float run, float change, vec3 p01)
 {
-    float own = 0.763932 * mod(number, 21.0);
-    if(how == 1) return vfxLoop01(own + 0.05 * run);
+    if(how == 1) return vfxLoop01(0.763932 * mod(number, 21.0));
     if(how == 2) return vfxLoop01(dot(p01, vec3(0.95, 0.35, 0.45)));
-    return vfxLoop01(own + 0.85 * run);
+    return vfxLoop01(number / 42.0 + change * run);
 }
+/* Where lights meet, the stronger one gives the colour: halfway between two colours lies a third one that
+   nobody asked for. Begin with vec3(0.0); x = how bright, prTone = which colour. */
+void prAdd(inout vec3 sum, float value, float hue)
+{
+    float v = clamp(value, 0.0, 1.0);
+    float w = pow(v, 10.0) + 1e-20;
+    sum = vec3(max(sum.x, v) + 0.25 * min(sum.x, v) * (1.0 - max(sum.x, v)), sum.y + w * hue, sum.z + w);
+}
+float prTone(vec3 sum) { return sum.y / max(sum.z, 1e-20); }
 /* The light belongs on walls and things, the air only gets a breath of it. */
 float prThere(vec3 p01)
 {
@@ -107,7 +118,7 @@ void particleMain(int i, out vec4 a, out vec4 b, out vec4 c, out vec4 d)
     float size = clamp(u_params[1], 0.35, 2.5);
     a = vec4(at / u_shape.xyz, max(0.6 * prGap(press), 0.024) * size);
     float shine = smoothstep(0.0, 0.03, e) * (1.0 - e);
-    b = vec4(2.4 * shine, prHue(prPick(2, 2.0), number, e, at / u_shape.xyz), 0.6 * (1.0 - e) * (1.0 - e), 0.0);
+    b = vec4(2.4 * shine, prHue(prPick(2, 2.0), number, e, clamp(u_params[7], 0.0, 1.0), at / u_shape.xyz), 0.6 * (1.0 - e) * (1.0 - e), 0.0);
     c = vec4(was / u_shape.xyz, 1.0);
 }
 
@@ -121,10 +132,9 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     float room = prRoom();
     vec3 sum = vec3(0.0);
     float white = 0.0;
+    float change = clamp(u_params[7], 0.0, 1.0);
     /* Ink: newest first, so each covers what lies under it. */
     float clear = 1.0;
-    float ink = 0.0;
-    float ink_hue = 0.0;
 
     KEEP_LOOP for(int i = 0; i < 32; ++i)
     {
@@ -140,13 +150,13 @@ void volumeMain(out vec4 out_color, in vec3 p01)
             /* A lamp in the key: what is close to it gets some of its light. */
             float lamp = mode == 0 ? 0.30 / pow(1.0 + pow(dist / (5.0 * gap * size), 2.0), 2.0) : 0.0;
             float v = kept * max(key, lamp);
-            if(v > 0.004) vfxAddLight(sum, v, prHue(how, number, clamp(dist / (10.0 * gap), 0.0, 1.0), p01));
+            if(v > 0.004) prAdd(sum, v, prHue(how, number, 0.5 * clamp(dist / (10.0 * gap), 0.0, 1.0), change, p01));
             white = max(white, 0.30 * kept * kept * key * key);
         }
         if(mode != 1) continue;
 
         float reach = prReach(i, clamp(u_params[3], 0.0, 1.0));
-        float e = prAge(i) / (1.1 + 0.9 * reach / room);
+        float e = prAge(i) / (0.8 + 0.7 * reach / room);
         if(e >= 1.0) continue;
         float far_ = reach * size * (1.0 - exp(-4.0 * e)) + gap;
         vec3 n = d * 3.2 / max(reach * size, 0.03);
@@ -156,8 +166,7 @@ void volumeMain(out vec4 out_color, in vec3 p01)
         if(drop < 0.004) continue;
         /* Thickest at its edge, like a drop that dries. */
         float thick = 0.55 + 0.45 * smoothstep(0.35, 0.85, m);
-        ink += clear * drop * thick;
-        ink_hue += clear * drop * thick * prHue(how, number, 0.6 * m + 0.4 * rough, p01);
+        prAdd(sum, clear * drop * thick * there, prHue(how, number, clamp(dist / far_, 0.0, 1.0), change, p01));
         clear *= 1.0 - drop;
     }
 
@@ -166,11 +175,9 @@ void volumeMain(out vec4 out_color, in vec3 p01)
     float own = 2.0 * dots.x;
     float spill = 5.0 * far.x;
     spill = 0.55 * spill / (0.8 + spill) * there;
-    float wash = prGlow(p01, clamp(u_params[6], 0.0, 1.0)) * there * clear;
-    ink *= there;
-    ink_hue *= there;
-    float light = 1.1 * sum.x + ink + own + spill + wash;
-    float tone = (1.1 * sum.x * vfxLightHue(sum) + ink_hue + own * dots.y + spill * far.y + wash * prHue(how, u_press_info.z, 0.0, p01)) / max(light, 1e-4);
-    out_color = vec4(1.0 - exp(-1.7 * light), clamp(tone, 0.0, 1.0),
+    prAdd(sum, spill, far.y);
+    prAdd(sum, own, dots.y);
+    prAdd(sum, prGlow(p01, clamp(u_params[6], 0.0, 1.0)) * there * clear, prHue(how == 1 ? 0 : how, u_press_info.z, 0.0, 0.0, p01));
+    out_color = vec4(1.0 - exp(-2.0 * sum.x), clamp(prTone(sum), 0.0, 1.0),
                      clamp(max(white, dots.z * clamp(own, 0.0, 1.0)), 0.0, 0.75), 1.0);
 }

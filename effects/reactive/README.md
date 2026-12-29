@@ -5,4 +5,5 @@ Looks that start where you press a key, a mouse button or a gamepad button (`glo
 | File | Description |
 |------|-------------|
 | `press-waves.fs` | Ripples that bounce off the walls, blasts, walls of light |
+| `press-pulse.fs` | One clean pulse from every press: a ring, a filled wave, a shock or a tap, in many shapes |
 | `press-glow.fs` | Keys that glow, ink that spreads, sparks that fly |
