@@ -53,6 +53,7 @@ KNOWN_HEADER_KEYS = {
     "shader",
     "instances",
     "speed",
+    "smoothing",
     "particles",
 }
 
@@ -135,7 +136,7 @@ FINISH_VALUES = {
 }
 
 # FolderVolume categories under effects/.
-VOLUME_FOLDERS = ("volume", "audio", "media", "reactive")
+VOLUME_FOLDERS = ("volume", "audio", "media", "reactive", "ambilight")
 EFFECTS = ROOT / "effects"
 ACTION_EDITOR = ROOT / "action-editor"
 TRIGGERS = ROOT / "triggers"

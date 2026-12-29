@@ -39,7 +39,7 @@ To update, download the latest version and copy it over the existing folders. Ke
 | Folder | Used by |
 | --- | --- |
 | `controllers/` | Object Creator → Add from preset |
-| `effects/volume`, `audio`, `media`, `reactive`, `shader-field`, `patterns` | Effect Library |
+| `effects/volume`, `audio`, `media`, `reactive`, `ambilight`, `shader-field`, `patterns` | Effect Library |
 | `action-editor/toolbox/` | Action Editor → Tools |
 | `action-editor/gradients.json`, `colors.json`, `curves.json` | Action Editor swatches (created by the plugin on save if missing) |
 | `triggers/effects/` | Trigger action timelines |
